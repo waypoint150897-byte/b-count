@@ -17,6 +17,11 @@ th,td{padding:8px 4px;border-bottom:1px solid #8884;text-align:left;word-break:b
 #pesan{min-height:1.4em;font-weight:bold;position:sticky;top:0;background:Canvas;padding:4px 0}
 input.q{width:64px;margin:0;text-align:center}
 input.q.gagal{border:2px solid #d33}
+tr.kat th{background:#0a66c233;font-size:13px;padding:10px 6px}
+#nav{display:flex;gap:8px;align-items:center}
+#nav button{flex:1}
+#nav span{white-space:nowrap}
+button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -40,10 +45,11 @@ input.q.gagal{border:2px solid #d33}
   <hr>
   <input id="cari" placeholder="Cari merek, tipe, atau serial number">
   <div id="ringkas"></div>
-  <table>
+  <table id="tabel">
     <thead><tr><th>Merek / Tipe</th><th>Serial</th><th>Fisik</th><th>Selisih</th></tr></thead>
     <tbody id="isi"></tbody>
   </table>
+  <div id="nav"><button id="sebelum">Sebelumnya</button><span id="hal"></span><button id="berikut">Berikutnya</button></div>
   <details>
     <summary>Barang tidak ada di daftar</summary>
     <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
@@ -65,7 +71,12 @@ const $ = id => document.getElementById(id);
 const info = t => $('pesan').textContent = t;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s ?? '').trim().toUpperCase();
-let data = [], user = '', versi = 0, menyimpan = 0, tampilId = '';
+let data = [], user = '', versi = 0, menyimpan = 0, tampilId = '', halaman = 0;
+const PER = 20;
+const kat = b => String(b.kategori || '').replace(/^[^\/]*\/\s*/, '').trim() || 'Tanpa kategori';
+const abjad = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'id', {numeric: true, sensitivity: 'base'});
+const urut = (a, b) => (kat(a) === 'Tanpa kategori') - (kat(b) === 'Tanpa kategori') || abjad(kat(a), kat(b))
+  || abjad(a.merek, b.merek) || abjad(a.tipe, b.tipe) || abjad(a.serial_number, b.serial_number);
 const mengetik = () => document.activeElement?.classList.contains('q');
 
 const cek = r => { if (r.error) { info('Gagal: ' + r.error.message); throw r.error; } return r.data; };
@@ -98,18 +109,28 @@ async function muat() {
   // jangan timpa isian yang sedang diketik atau baru disimpan
   if (id !== $('periode').value) return;
   if (id === tampilId && (v !== versi || menyimpan || mengetik())) return;
-  tampilId = id; data = semua; tampil();
+  if (id !== tampilId) halaman = 0;
+  tampilId = id; data = semua.sort(urut); tampil();
 }
 
 function tampil() {
   const q = norm($('cari').value);
-  const list = data.filter(b => norm(`${b.merek} ${b.tipe} ${b.serial_number}`).includes(q));
+  const list = data.filter(b => norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number}`).includes(q));
+  const total = Math.max(1, Math.ceil(list.length / PER));
+  halaman = Math.min(Math.max(halaman, 0), total - 1);
+  $('hal').textContent = `${halaman + 1} / ${total}`;
+  $('sebelum').disabled = halaman === 0;
+  $('berikut').disabled = halaman === total - 1;
+  let sebelumnya = null;
   ringkas();
-  $('isi').innerHTML = list.map(b => `<tr data-id="${b.id}">
+  $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
+    const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
+    return judul + `<tr data-id="${b.id}">
     <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small></td>
     <td>${esc(b.serial_number) || '-'}</td>
     <td><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></td>
-    <td>${selisih(b) ?? '-'}</td></tr>`).join('');
+    <td>${selisih(b) ?? '-'}</td></tr>`;
+  }).join('');
 }
 
 const ringkas = () => $('ringkas').textContent = `Sudah dihitung ${data.filter(b => b.dihitung).length} dari ${data.length}`;
@@ -128,7 +149,12 @@ async function isiQty(el) {
     cek(await db.from('barang').update(hitung).eq('id', b.id).select().single());
     Object.assign(b, hitung);
     el.classList.remove('gagal');
-    tr.lastElementChild.textContent = selisih(b);
+    // kalau halaman sudah berganti saat menyimpan, perbarui baris yang sedang tampil
+    const baris = $('isi').querySelector(`tr[data-id="${b.id}"]`);
+    if (baris) {
+      if (baris !== tr) baris.querySelector('.q').value = qty;
+      baris.lastElementChild.textContent = selisih(b);
+    }
     ringkas();
     info(`Tersimpan: ${b.serial_number || b.tipe} = ${qty}`);
   } catch (e) {
@@ -164,7 +190,7 @@ async function impor() {
   const kolom = Object.keys(rows[0] || {});
   const k = re => kolom.find(x => re.test(x.trim()));
   const merek = k(/merek|merk|brand/i), tipe = k(/tipe|type|internal reference/i),
-        sn = k(/serial|^sn$|s\/n/i), qty = k(/qty|quantity|jumlah|stok|stock/i);
+        sn = k(/serial|^sn$|s\/n/i), kategori = k(/categor|kategori/i), qty = k(/qty|quantity|jumlah|stok|stock/i);
   if (!merek || !tipe || !sn || !qty) return info('Judul kolom harus: Merek, Tipe, Serial Number, Qty (di baris pertama).');
   const isi = rows.filter(r => String(r[merek] + r[tipe] + r[sn]).trim());
   if (isi.some(r => !Number.isInteger(Number(r[qty])))) return info('Ada Qty yang bukan angka bulat.');
@@ -174,7 +200,7 @@ async function impor() {
   try {
     p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single());
     const baris = isi.map(r => ({periode_id: p.id, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
-      serial_number: String(r[sn]).trim(), qty_sistem: Number(r[qty]), ada_di_excel: true}));
+      serial_number: String(r[sn]).trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true}));
     for (let i = 0; i < baris.length; i += 500)
       cek(await db.from('barang').insert(baris.slice(i, i + 500)));
     await muatPeriode(p.id);
@@ -193,7 +219,7 @@ async function impor() {
 async function unduh() {
   while (menyimpan) await new Promise(r => setTimeout(r, 100));
   await muat();
-  const hasil = data.map(b => ({Merek: b.merek, Tipe: b.tipe, 'Serial Number': b.serial_number,
+  const hasil = data.map(b => ({Kategori: kat(b), Merek: b.merek, Tipe: b.tipe, 'Serial Number': b.serial_number,
     'Qty Sistem': b.qty_sistem, 'Qty Fisik': b.dihitung ? b.qty_fisik : '', Selisih: selisih(b) ?? 'belum dihitung', Petugas: b.petugas || ''}));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hasil), 'Hasil');
@@ -207,7 +233,10 @@ $('masuk').onclick = async () => {
 };
 $('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
 $('periode').onchange = () => { $('cari').value = ''; muat(); };
-$('cari').oninput = tampil;
+$('cari').oninput = () => { halaman = 0; tampil(); };
+const pindah = n => { halaman += n; tampil(); $('tabel').scrollIntoView(); window.scrollBy(0, -50); };
+$('sebelum').onclick = () => pindah(-1);
+$('berikut').onclick = () => pindah(1);
 $('simpan').onclick = simpan;
 $('impor').onclick = impor;
 $('unduh').onclick = unduh;
