@@ -141,6 +141,14 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 #pesan.galat{background:#fff;color:var(--merah);border:1px solid #c9312c55;border-radius:16px}
 #pesan.galat::before{content:"!";background:var(--merah)}
 @keyframes muncul{from{opacity:0;translate:0 12px}}
+#ringkas button{position:relative;margin-top:7px}
+#ringkas button.kini{outline:2px solid var(--biru);outline-offset:1px}
+.lencana{position:absolute;top:-9px;right:-5px;display:flex;flex-direction:row-reverse}
+.inisial{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid #fff;color:#fff;font:700 10px/1 system-ui,sans-serif}
+.lencana .inisial+.inisial{margin-right:-6px}
+.sama{display:flex;align-items:center;gap:4px;margin:8px 0 2px;padding:7px 10px;background:#fff;border:1px solid var(--garis);border-radius:10px;font-size:13px}
+.sama .inisial{width:22px;height:22px;font-size:11px}
+.sama span{margin-left:4px}
 </style>
 </head>
 <body>
@@ -274,7 +282,7 @@ async function mulai() {
   const s = cek(await db.auth.getSession()).session;
   $('login').hidden = !!s;
   $('app').hidden = !s;
-  if (s) { user = s.user.email; await muatPeriode(); }
+  if (s) { user = s.user.email; await muatPeriode(); sambung(); }
 }
 
 async function muatPeriode(pilih) {
@@ -322,14 +330,56 @@ function tampil() {
   }).join('');
 }
 
+/* Siapa sedang di halaman mana (Supabase Presence) */
+const ORANG = {reza:['Reza','R','#1456d9'], rahma:['Rahma','C','#7c3aed'], harsya:['Harsya','H','#12804a'], aldan:['Aldan','A','#c2560c'], dini:['Dini','D','#c02670']};
+const idHp = Math.random().toString(36).slice(2);
+let saluran, terhubung = false, lapTerakhir = '';
+const siapa = email => String(email).split('@')[0].toLowerCase();
+const orang = k => ORANG[Object.keys(ORANG).find(n => k.includes(n))] || [k, (k[0] || '?').toUpperCase(), '#5b6579'];
+const tampilan = () => [$('periode').value, $('kategori').value, $('saring').value, norm($('cari').value)].join('|');
+function lapor() {
+if (!terhubung || document.hidden) return;
+const isi = {akun: siapa(user), tampilan: tampilan(), hal: halaman + 1};
+const teks = JSON.stringify(isi);
+if (teks === lapTerakhir) return;
+lapTerakhir = teks;
+saluran.track(isi);
+}
+function hadir() { // {halaman: [orang lain]}
+const hasil = {};
+if (!saluran) return hasil;
+Object.entries(saluran.presenceState()).forEach(([kunci, daftar]) => {
+const x = daftar.at(-1);
+if (kunci === idHp || !x || x.tampilan !== tampilan()) return;
+const o = orang(x.akun), h = hasil[x.hal] ||= [];
+if (!h.some(y => y[0] === o[0])) h.push(o);
+});
+return hasil;
+}
+const bulat = o => `<i class="inisial" style="background:${o[2]}" title="${esc(o[0])}">${esc(o[1])}</i>`;
+function sambung() {
+if (saluran) return;
+saluran = db.channel('bcount-hadir', {config: {presence: {key: idHp}}});
+saluran.on('presence', {event: 'sync'}, () => ringkas())
+.subscribe(status => { terhubung = status === 'SUBSCRIBED'; lapTerakhir = ''; lapor(); });
+}
+document.addEventListener('visibilitychange', () => {
+if (!terhubung) return;
+lapTerakhir = '';
+if (document.hidden) saluran.untrack(); else lapor();
+});
+
 function ringkas() {
   isiKategori();
   const list = tersaring();
   const pilih = $('kategori').value, lingkup = pilih ? data.filter(b => kat(b) === pilih) : data;
   const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(b => b.dihitung)}));
   const sudah = lingkup.filter(b => b.dihitung).length;
+const lain = hadir(), di = lain[halaman + 1] || [];
   $('ringkas').innerHTML = `Sudah dihitung ${sudah} dari ${lingkup.length}<progress max="${lingkup.length || 1}" value="${sudah}"></progress>` +
-    (semuaHal.length ? `<small>Halaman (ketuk), ✓ = sudah lengkap:</small><br>` + semuaHal.map(x => `<button data-h="${x.h}"${x.beres ? ' class="beres"' : ''}>${x.h}${x.beres ? ' ✓' : ''}</button>`).join('') : '');
+    (semuaHal.length ? `<small>Halaman (ketuk), ✓ = sudah lengkap:</small><br>` + semuaHal.map(x => `<button data-h="${x.h}" class="${x.beres ? 'beres' : ''}${x.h === halaman + 1 ? ' kini' : ''}">${x.h}${x.beres ? ' ✓' : ''}<span class="lencana">${(lain[x.h] || []).map(bulat).join('')}</span></button>`).join('') : '') +
+(di.length ? `<div class="sama">${di.map(bulat).join('')}<span>${esc(di.map(o => o[0]).join(', '))} juga di halaman ${halaman + 1}</span></div>` : '');
+lapor();
 }
 
 async function isiQty(el) {
@@ -471,7 +521,7 @@ $('saring').onchange = e => { e.target.blur(); tahan.clear(); halaman = 0; tampi
 $('sebelum').onclick = () => pindah(-1);
 $('berikut').onclick = () => pindah(1);
 $('simpan').onclick = simpan;
-$('ringkas').onclick = e => { const h = e.target.dataset.h; if (h) { halaman = h - 1; tampil(); } };
+$('ringkas').onclick = e => { const h = e.target.closest('button')?.dataset.h; if (h) { halaman = h - 1; tampil(); } };
 $('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
 $('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
