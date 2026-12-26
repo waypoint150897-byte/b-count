@@ -1,0 +1,28 @@
+{
+  "id": "/b-count/",
+  "name": "B-Count",
+  "short_name": "B-Count",
+  "start_url": "/b-count/",
+  "scope": "/b-count/",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#0b57cf",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
