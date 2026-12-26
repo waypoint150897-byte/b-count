@@ -328,7 +328,7 @@ async function mulai() {
   const s = cek(await db.auth.getSession()).session;
   $('login').hidden = !!s;
   $('app').hidden = !s;
-  if (s) { user = s.user.email; await muatPeriode(); sambung(); }
+  if (s) { user = s.user.email; db.realtime.setAuth(s.access_token); await muatPeriode(); sambung(); }
 }
 
 let daftarLama = '';
@@ -447,6 +447,10 @@ el.innerHTML = o.length ? `${o.map(bulat).join('')}<span>${esc([...nama.keys()].
 const bulat = o => `<i class="inisial" style="background:${o[2]}" title="${esc(o[0])}">${esc(o[1])}</i>`;
 function sambung() {
 if (saluran) return;
+// isian HP lain masuk langsung; penyegaran 15 detik tetap jadi cadangan
+db.channel('bcount-data')
+.on('postgres_changes', {event: 'UPDATE', schema: 'public', table: 'barang'}, p => terima(p.new))
+.subscribe(st => { if (st === 'SUBSCRIBED') segarkan(); });
 saluran = db.channel('bcount-hadir', {config: {presence: {key: idHp}}});
 saluran.on('presence', {event: 'sync'}, () => { ringkas(); tandai(); })
 .subscribe(status => { terhubung = status === 'SUBSCRIBED'; lapTerakhir = ''; lapor(); });
@@ -503,6 +507,26 @@ $('bawah').onclick = e => {
   if (t.id === 'unduh2') return unduh();
   $('saring').value = t.dataset.s; tahan.clear(); halaman = 0; tampil(); scrollTo(0, 0);
 };
+
+function terima(baru) {
+  if (String(baru.periode_id) !== tampilId) return;
+  const b = data.find(x => String(x.id) === String(baru.id));
+  if (!b) return;
+  const lama = b.dihitung ? String(b.qty_fisik) : '';
+  Object.assign(b, baru);
+  versi++; // hasil penyegaran yang sedang berjalan jangan menimpa data ini
+  if ($('saring').value) tahan.add(String(b.id)); // baris tidak hilang tiba-tiba
+  const baris = $('isi').querySelector(`tr[data-id="${b.id}"]`);
+  if (baris) {
+    const el = baris.querySelector('.q');
+    // kotak yang sedang diketik tidak ditimpa
+    if (el !== document.activeElement || el.value === lama) el.value = b.dihitung ? b.qty_fisik : '';
+    baris.querySelector('.st').textContent = status(b);
+    baris.classList.toggle('sudah', !!b.dihitung);
+    baris.classList.toggle('beda', !!b.dihitung && selisih(b) !== 0);
+  }
+  ringkas();
+}
 
 async function isiQty(el) {
   const tr = el.closest('tr');
