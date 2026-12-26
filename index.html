@@ -134,6 +134,13 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 #app .panel{position:absolute;left:0;right:0;z-index:5;margin-top:6px;padding:8px 12px;background:#fff;color:var(--tinta);border:1px solid var(--garis);border-radius:12px;box-shadow:0 8px 24px #14213d26}
 #app>#dimpor[open],#app>#dtambah[open]{outline:2px solid var(--kuning);outline-offset:1px}
 #ringkas button.beres{border-color:var(--hijau);background:#eaf7f0;color:var(--hijau);font-weight:800}
+/* Notifikasi */
+#pesan{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;padding:10px 18px 10px 12px;border-radius:999px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;background:#14213df2;box-shadow:0 8px 24px #14213d40;animation:muncul .18s ease-out}
+#pesan.sukses::before,#pesan.galat::before{content:"✓";flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--hijau);color:#fff;font-weight:800}
+#pesan.sukses{background:#fff;color:var(--tinta);border:1px solid #12804a40}
+#pesan.galat{background:#fff;color:var(--merah);border:1px solid #c9312c55;border-radius:16px}
+#pesan.galat::before{content:"!";background:var(--merah)}
+@keyframes muncul{from{opacity:0;translate:0 12px}}
 </style>
 </head>
 <body>
@@ -217,7 +224,16 @@ const db = supabase.createClient(
   'sb_publishable_fYa-yDq7VsDqObbvYOF15g_RqJ6l0xf'
 );
 const $ = id => document.getElementById(id);
-const info = t => $('pesan').textContent = t;
+let jedaPesan;
+const info = t => {
+const el = $('pesan');
+clearTimeout(jedaPesan);
+el.textContent = t;
+const sukses = /^(Tersimpan|Ditambahkan)|sudah dihapus\.$/.test(t);
+el.className = sukses ? 'sukses' : /gagal|belum tersimpan/i.test(t) ? 'galat' : '';
+// hanya pesan berhasil yang hilang sendiri, pesan gagal tetap tampil
+if (sukses) jedaPesan = setTimeout(() => el.textContent = '', 1000);
+};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s ?? '').trim().toUpperCase();
 let data = [], user = '', versi = 0, menyimpan = 0, tampilId = '', halaman = 0;
