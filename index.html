@@ -11,11 +11,15 @@
 body{font-family:system-ui,sans-serif;margin:0 auto;max-width:600px;padding:12px}
 input,select,button{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box;border-radius:8px;border:1px solid #8886}
 button{background:#0a66c2;color:#fff;border:0}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px 4px;border-bottom:1px solid #8884;text-align:left;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th,td{padding:5px 3px;border-bottom:1px solid #8884;text-align:left;word-break:break-all}
 [hidden]{display:none}
 #pesan{min-height:1.4em;font-weight:bold;position:sticky;top:0;background:Canvas;padding:4px 0}
-input.q{width:64px;margin:0;text-align:center}
+input.q{width:100%;margin:0;padding:6px 2px;text-align:center}
+thead th{font-size:11px;white-space:nowrap}
+thead th:nth-child(3){width:54px}
+thead th:nth-child(4){width:40px}
+td small{font-size:11px}
 input.q.gagal{border:2px solid #d33}
 tr.kat th{background:#0a66c233;font-size:13px;padding:10px 6px}
 #nav{display:flex;gap:8px;align-items:center}
