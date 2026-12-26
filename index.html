@@ -193,6 +193,7 @@ header.kecil :is(#angka,#sapa){display:none}
 body:has(#app[hidden]) :is(#angka,#sapa){display:none}
 #ringkas{background:none;border:0;padding:0;margin:0}
 #ringkas:not(:has(.sama)){display:none}
+.pegang{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 8px;font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -391,9 +392,11 @@ function tampil() {
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
     return judul + `<tr data-id="${b.id}" class="${b.dihitung ? (selisih(b) ? 'sudah beda' : 'sudah') : ''}">
-    <td class="atas"><span class="merek">${esc(b.merek)}</span><span class="st">${status(b)}</span><b>${esc(b.tipe) || '-'}</b>${b.nama_barang ? `<div class="nama">${esc(b.nama_barang)}</div>` : ''}</td>
+    <td class="atas"><span class="merek">${esc(b.merek)}</span><span class="st">${status(b)}</span><b>${esc(b.tipe) || '-'}</b>${b.nama_barang ? `<div class="nama">${esc(b.nama_barang)}</div>` : ''}<div class="pegang" hidden></div></td>
     <td class="bawah"><span class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</span><label>Fisik<input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></label></td></tr>`;
   }).join('');
+  tandai();
+  lapor();
 }
 
 /* Siapa sedang di halaman mana (Supabase Presence) */
@@ -402,31 +405,50 @@ const idHp = Math.random().toString(36).slice(2);
 let saluran, terhubung = false, lapTerakhir = '';
 const siapa = email => String(email).split('@')[0].toLowerCase();
 const orang = k => ORANG[Object.keys(ORANG).find(n => k.includes(n))] || [k, (k[0] || '?').toUpperCase(), '#5b6579'];
-const tampilan = () => [$('periode').value, $('kategori').value, $('saring').value, norm($('cari').value)].join('|');
+let sentuh = ''; // barang terakhir yang diketuk di HP ini
+// yang dikirim adalah barang, bukan nomor halaman: tiap HP menghitung sendiri halamannya
 function lapor() {
 if (!terhubung || document.hidden) return;
-const isi = {akun: siapa(user), tampilan: tampilan(), hal: halaman + 1};
+const diHal = tersaring().slice(halaman * PER, (halaman + 1) * PER).map(b => String(b.id));
+const aktif = document.activeElement;
+const isi = {akun: siapa(user), periode: tampilId, barang: diHal.includes(sentuh) ? sentuh : diHal[0] || '',
+isi: aktif?.matches('.q') ? aktif.closest('tr').dataset.id : ''};
 const teks = JSON.stringify(isi);
 if (teks === lapTerakhir) return;
 lapTerakhir = teks;
 saluran.track(isi);
 }
+function rekan() { // isian HP lain yang membuka periode yang sama
+if (!saluran) return [];
+return Object.entries(saluran.presenceState())
+.filter(([kunci]) => kunci !== idHp).map(([, daftar]) => daftar.at(-1))
+.filter(x => x && x.periode === tampilId);
+}
 function hadir() { // {halaman: [orang lain]}
-const hasil = {};
-if (!saluran) return hasil;
-Object.entries(saluran.presenceState()).forEach(([kunci, daftar]) => {
-const x = daftar.at(-1);
-if (kunci === idHp || !x || x.tampilan !== tampilan()) return;
-const o = orang(x.akun), h = hasil[x.hal] ||= [];
+const hasil = {}, list = tersaring();
+rekan().forEach(x => {
+const i = list.findIndex(b => String(b.id) === x.barang);
+if (i < 0) return; // barangnya tidak ada di tampilan HP ini
+const o = orang(x.akun), h = hasil[Math.floor(i / PER) + 1] ||= [];
 if (!h.some(y => y[0] === o[0])) h.push(o);
 });
 return hasil;
+}
+function tandai() { // "sedang mengisi" di baris barangnya
+const lain = rekan();
+$('isi').querySelectorAll('tr[data-id]').forEach(tr => {
+const nama = new Map(lain.filter(x => x.isi === tr.dataset.id).map(x => orang(x.akun)).map(o => [o[0], o]));
+const el = tr.querySelector('.pegang'), o = [...nama.values()];
+el.hidden = !o.length;
+el.style.color = o[0]?.[2] || '';
+el.innerHTML = o.length ? `${o.map(bulat).join('')}<span>${esc([...nama.keys()].join(', '))} sedang mengisi</span>` : '';
+});
 }
 const bulat = o => `<i class="inisial" style="background:${o[2]}" title="${esc(o[0])}">${esc(o[1])}</i>`;
 function sambung() {
 if (saluran) return;
 saluran = db.channel('bcount-hadir', {config: {presence: {key: idHp}}});
-saluran.on('presence', {event: 'sync'}, () => ringkas())
+saluran.on('presence', {event: 'sync'}, () => { ringkas(); tandai(); })
 .subscribe(status => { terhubung = status === 'SUBSCRIBED'; lapTerakhir = ''; lapor(); });
 }
 document.addEventListener('visibilitychange', () => {
@@ -644,6 +666,8 @@ $('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
 $('unduh').onclick = unduh;
 $('hapus').onclick = hapus;
+$('isi').addEventListener('focusin', e => { if (e.target.matches('.q')) { sentuh = e.target.closest('tr').dataset.id; ringkas(); } });
+$('isi').addEventListener('focusout', () => setTimeout(lapor, 100));
 $('isi').onchange = e => { if (e.target.classList.contains('q')) isiQty(e.target); };
 setInterval(segarkan, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(); });
