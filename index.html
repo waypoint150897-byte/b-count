@@ -124,6 +124,11 @@ dialog h2{margin:0 0 8px;font-size:18px}
 dialog h3{margin:10px 0 0;font-size:15px}
 dialog ol{padding-left:20px;margin:6px 0}
 tr[data-id],#tabel{scroll-margin-top:100px}
+#app>#cari{grid-column:1}
+#app>#saring{grid-column:2;margin:0;height:36px;padding:4px 10px;border-radius:8px}
+tr[data-id].beda{background:#fde3e1;border-left-color:var(--merah)}
+tr.beda input.q{border-color:var(--merah);color:var(--merah)}
+tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 </style>
 </head>
 <body>
@@ -160,6 +165,7 @@ tr[data-id],#tabel{scroll-margin-top:100px}
   </details>
   <select id="kategori" aria-label="Kategori"></select>
   <input id="cari" type="search" placeholder="Cari merek, tipe, atau serial number">
+  <select id="saring" aria-label="Saring"><option value="">Semua</option><option value="belum">Belum dihitung</option><option value="selisih">Ada selisih</option></select>
   <details id="dtambah">
     <summary><span aria-label="Barang tidak ada di daftar" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary>
     <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
@@ -184,6 +190,7 @@ tr[data-id],#tabel{scroll-margin-top:100px}
 <li><b>Pilih periode</b> dan kategori, atau cari merek, tipe, atau serial number.</li>
 <li><b>Isi qty fisik</b> di kotak tiap barang, lalu ketuk selesai. Tunggu pesan "Tersimpan". Kotak merah berarti belum tersimpan.</li>
 <li><b>Barang tidak ada di daftar:</b> ketuk ikon +, isi serial number dan qty, lalu <b>Tambahkan</b>.</li>
+<li><b>Saring:</b> pilih Belum dihitung atau Ada selisih untuk cek ulang.</li>
 <li><b>Cek yang terlewat:</b> ketuk nomor halaman yang belum lengkap.</li>
 <li><b>Unduh</b> hasil ke Excel lewat menu ☰.</li>
 <li><b>Hapus periode</b> berlaku untuk semua HP dan tidak bisa dibatalkan.</li>
@@ -206,9 +213,14 @@ const kat = b => String(b.kategori || '').replace(/^[^\/]*\/\s*/, '').trim() || 
 const abjad = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'id', {numeric: true, sensitivity: 'base'});
 const urut = (a, b) => (kat(a) === 'Tanpa kategori') - (kat(b) === 'Tanpa kategori') || abjad(kat(a), kat(b))
   || abjad(a.merek, b.merek) || abjad(a.tipe, b.tipe) || abjad(a.serial_number, b.serial_number);
+const tahan = new Set(); // baris yang baru diisi tetap tampil
+const cocok = b => {
+  const f = $('saring').value;
+  return !f || tahan.has(String(b.id)) || (f === 'belum' ? !b.dihitung : b.dihitung && selisih(b) !== 0);
+};
 const tersaring = () => {
   const q = norm($('cari').value), k = $('kategori').value;
-  return data.filter(b => (!k || kat(b) === k) && norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
+  return data.filter(b => cocok(b) && (!k || kat(b) === k) && norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
 };
 function isiKategori() {
   const el = $('kategori');
@@ -256,7 +268,7 @@ async function muat() {
   // jangan timpa isian yang sedang diketik atau baru disimpan
   if (id !== $('periode').value) return;
   if (id === tampilId && (v !== versi || menyimpan || mengetik())) return;
-  if (id !== tampilId) halaman = 0;
+  if (id !== tampilId) { halaman = 0; tahan.clear(); }
   tampilId = id; data = semua.sort(urut); tampil();
 }
 
@@ -273,7 +285,7 @@ function tampil() {
   ringkas();
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
-    return judul + `<tr data-id="${b.id}" class="${b.dihitung ? 'sudah' : ''}">
+    return judul + `<tr data-id="${b.id}" class="${b.dihitung ? (selisih(b) ? 'sudah beda' : 'sudah') : ''}">
     <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small><div class="nama">${esc(b.nama_barang)}</div>${b.lokasi ? `<span class="lok">${esc(b.lokasi)}</span>` : ''}</td>
     <td>${esc(b.serial_number) || '-'}</td>
     <td><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" aria-label="Qty fisik" value="${b.dihitung ? b.qty_fisik : ''}"></td>
@@ -305,6 +317,7 @@ async function isiQty(el) {
   try {
     cek(await db.from('barang').update(hitung).eq('id', b.id).select().single());
     Object.assign(b, hitung);
+    if ($('saring').value) tahan.add(String(b.id));
     el.classList.remove('gagal');
     // kalau halaman sudah berganti saat menyimpan, perbarui baris yang sedang tampil
     const baris = $('isi').querySelector(`tr[data-id="${b.id}"]`);
@@ -312,6 +325,7 @@ async function isiQty(el) {
       if (baris !== tr) baris.querySelector('.q').value = qty;
       baris.lastElementChild.textContent = selisih(b);
       baris.classList.add('sudah');
+      baris.classList.toggle('beda', selisih(b) !== 0);
     }
     ringkas();
     info(`Tersimpan: ${b.serial_number || b.tipe} = ${qty}`);
@@ -415,10 +429,17 @@ $('masuk').onclick = async () => {
   await mulai();
 };
 $('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
-$('periode').onchange = () => { $('cari').value = ''; $('kategori').value = ''; muat(); };
-$('kategori').onchange = e => { e.target.blur(); halaman = 0; tampil(); };
-$('cari').oninput = () => { halaman = 0; tampil(); };
-const pindah = n => { halaman += n; tampil(); $('tabel').scrollIntoView(); };
+$('periode').onchange = () => { tahan.clear(); $('cari').value = ''; $('kategori').value = ''; muat(); };
+$('kategori').onchange = e => { e.target.blur(); tahan.clear(); halaman = 0; tampil(); };
+$('cari').oninput = () => { tahan.clear(); halaman = 0; tampil(); };
+const pindah = n => {
+  const tujuan = tersaring()[(halaman + n) * PER];
+  tahan.clear();
+  const i = tersaring().indexOf(tujuan);
+  halaman = i < 0 ? halaman + n : Math.floor(i / PER);
+  tampil(); $('tabel').scrollIntoView();
+};
+$('saring').onchange = e => { e.target.blur(); tahan.clear(); halaman = 0; tampil(); };
 $('sebelum').onclick = () => pindah(-1);
 $('berikut').onclick = () => pindah(1);
 $('simpan').onclick = simpan;
