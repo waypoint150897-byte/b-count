@@ -36,7 +36,7 @@ details[open]{padding-bottom:8px}
 summary{padding:14px 0;font-weight:600}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 #periode{font-weight:700}
-#periode,#cari{height:38px;padding:4px 10px;margin:3px 0;border-radius:8px}
+#periode,#kategori,#cari{height:38px;padding:4px 10px;margin:3px 0;border-radius:8px}
 #cari{-webkit-appearance:none;appearance:none}
 #ringkas{margin:8px 2px;font-weight:600}
 #ringkas progress{display:block;width:100%;height:10px;margin:6px 0;accent-color:var(--hijau)}
@@ -96,6 +96,7 @@ input.q.gagal{border-color:var(--merah);background:#fdeceb}
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
     <button id="impor">Impor</button>
   </details>
+  <select id="kategori" aria-label="Kategori"></select>
   <input id="cari" type="search" placeholder="Cari merek, tipe, atau serial number">
   <div id="ringkas"></div>
   <table id="tabel">
@@ -129,6 +130,24 @@ const kat = b => String(b.kategori || '').replace(/^[^\/]*\/\s*/, '').trim() || 
 const abjad = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'id', {numeric: true, sensitivity: 'base'});
 const urut = (a, b) => (kat(a) === 'Tanpa kategori') - (kat(b) === 'Tanpa kategori') || abjad(kat(a), kat(b))
   || abjad(a.merek, b.merek) || abjad(a.tipe, b.tipe) || abjad(a.serial_number, b.serial_number);
+const tersaring = () => {
+  const q = norm($('cari').value), k = $('kategori').value;
+  return data.filter(b => (!k || kat(b) === k) && norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
+};
+function isiKategori() {
+  const el = $('kategori');
+  if (document.activeElement === el) return;
+  const pilih = el.value, hitung = new Map();
+  data.forEach(b => {
+    const h = hitung.get(kat(b)) || [0, 0];
+    if (b.dihitung) h[0]++;
+    h[1]++;
+    hitung.set(kat(b), h);
+  });
+  el.innerHTML = '<option value="">Semua kategori</option>' +
+    [...hitung].map(([k, h]) => `<option value="${esc(k)}">${esc(k)} (${h[0]}/${h[1]})</option>`).join('');
+  el.value = hitung.has(pilih) ? pilih : '';
+}
 const mengetik = () => !!document.activeElement?.matches('.q,#nohal');
 
 const cek = r => { if (r.error) { info('Gagal: ' + r.error.message); throw r.error; } return r.data; };
@@ -166,8 +185,8 @@ async function muat() {
 }
 
 function tampil() {
-  const q = norm($('cari').value);
-  const list = data.filter(b => norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
+  isiKategori();
+  const list = tersaring();
   const total = Math.max(1, Math.ceil(list.length / PER));
   halaman = Math.min(Math.max(halaman, 0), total - 1);
   $('hal').textContent = total;
@@ -187,11 +206,12 @@ function tampil() {
 }
 
 function ringkas() {
-  const q = norm($('cari').value);
-  const list = data.filter(b => norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
+  isiKategori();
+  const list = tersaring();
+  const pilih = $('kategori').value, lingkup = pilih ? data.filter(b => kat(b) === pilih) : data;
   const belum = [...new Set(list.flatMap((b, i) => b.dihitung ? [] : [Math.floor(i / PER) + 1]))];
-  const sudah = data.filter(b => b.dihitung).length;
-  $('ringkas').innerHTML = `Sudah dihitung ${sudah} dari ${data.length}<progress max="${data.length || 1}" value="${sudah}"></progress>` +
+  const sudah = lingkup.filter(b => b.dihitung).length;
+  $('ringkas').innerHTML = `Sudah dihitung ${sudah} dari ${lingkup.length}<progress max="${lingkup.length || 1}" value="${sudah}"></progress>` +
     (belum.length ? `<small>Halaman belum lengkap (ketuk):</small><br>` + belum.map(h => `<button data-h="${h}">${h}</button>`).join('')
       : list.length ? '<small>Semua halaman sudah diisi.</small>' : '');
 }
@@ -233,6 +253,7 @@ async function simpan() {
   if (!sn || $('qty').value === '' || !Number.isInteger(qty) || qty < 0) return info('Isi serial number dan qty dengan benar.');
   await muat();
   if (data.some(b => norm(b.serial_number || b.tipe) === norm(sn))) {
+    $('kategori').value = '';
     $('cari').value = sn;
     tampil();
     return info('Barang ini sudah ada di daftar. Isi qty di barisnya.');
@@ -318,7 +339,8 @@ $('masuk').onclick = async () => {
   await mulai();
 };
 $('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
-$('periode').onchange = () => { $('cari').value = ''; muat(); };
+$('periode').onchange = () => { $('cari').value = ''; $('kategori').value = ''; muat(); };
+$('kategori').onchange = e => { e.target.blur(); halaman = 0; tampil(); };
 $('cari').oninput = () => { halaman = 0; tampil(); };
 const pindah = n => { halaman += n; tampil(); $('tabel').scrollIntoView(); };
 $('sebelum').onclick = () => pindah(-1);
