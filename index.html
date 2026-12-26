@@ -5,21 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="B-Count">
-<meta name="theme-color" content="#e3f0ff">
+<meta name="theme-color" content="#ffffff">
 <title>B-Count</title>
 <style>
 :root{color-scheme:light;--tinta:#14213d;--biru:#1456d9;--latar:#eef1f6;--garis:#d5dbe6;--abu:#5b6579;--hijau:#12804a;--kuning:#e09200;--merah:#c9312c}
 *{box-sizing:border-box}
 body{font-family:system-ui,sans-serif;margin:0;background:var(--latar);color:var(--tinta);font-variant-numeric:tabular-nums}
-header{position:relative;display:flex;align-items:center;gap:12px;max-width:600px;margin:auto;padding:16px;background:linear-gradient(135deg,#fff 0%,#e3f0ff 45%,#8fc2f7 100%);border-radius:0 0 22px 22px}
-.logo{width:48px;height:48px;border-radius:12px;background:#0a7ae2;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
-h1{margin:0;font-size:21px;color:#0b4f9c}
-header p{margin:2px 0 0;font-size:12px;color:#33496b}
+header{position:relative;display:flex;align-items:center;max-width:600px;margin:auto;padding:8px 14px;background:#fff;border-bottom:1px solid var(--garis)}
+h1{margin:0;font-size:18px;color:#0b4f9c}
 #menu{margin:0 0 0 auto;padding:0;border:0;background:none}
-#menu summary{list-style:none;width:42px;height:42px;display:grid;place-items:center;background:#fff;border-radius:10px;padding:0}
+#menu summary{list-style:none;width:40px;height:36px;display:grid;place-items:center;padding:0}
 #menu summary::-webkit-details-marker{display:none}
 body:has(#app[hidden]) #menu{display:none}
-#aksi{position:absolute;right:16px;top:66px;width:200px;z-index:6;background:#fff;border:1px solid var(--garis);border-radius:12px;padding:6px}
+#aksi{position:absolute;right:16px;top:48px;width:200px;z-index:6;background:#fff;border:1px solid var(--garis);border-radius:12px;padding:6px}
 #aksi button{display:flex;gap:10px;align-items:center;margin:0;padding:12px 10px;font-size:15px;background:#fff;color:var(--tinta);border:0}
 #aksi #hapus{color:var(--merah)}
 main{max-width:600px;margin:auto;padding:12px 12px 80px}
@@ -68,8 +66,7 @@ input.q.gagal{border-color:var(--merah);background:#fdeceb}
 </head>
 <body>
 <header>
-<div class="logo" aria-hidden="true">BC</div>
-<div><h1>B-Count</h1><p>Stock opname cepat dan akurat</p></div>
+<h1>B-Count</h1>
 <details id="menu">
 <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
   <div id="aksi">
