@@ -467,7 +467,7 @@ $('aksi').addEventListener('click', () => $('menu').open = false);
 document.querySelectorAll('[data-buka]').forEach(t => t.onclick = () => $(t.dataset.buka).showModal());
 $('pesan').onclick = () => info('');
 // hanya satu form terbuka; ketuk di luar untuk menutup
-document.addEventListener('click', e => document.querySelectorAll('#app>details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener('pointerdown', e => document.querySelectorAll('#menu[open], #app>details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 mulai();
 </script>
 </body>
