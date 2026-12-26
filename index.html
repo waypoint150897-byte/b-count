@@ -133,6 +133,7 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 #app{position:relative;align-content:flex-start}
 #app .panel{position:absolute;left:0;right:0;z-index:5;margin-top:6px;padding:8px 12px;background:#fff;color:var(--tinta);border:1px solid var(--garis);border-radius:12px;box-shadow:0 8px 24px #14213d26}
 #app>#dimpor[open],#app>#dtambah[open]{outline:2px solid var(--kuning);outline-offset:1px}
+#ringkas button.beres{border-color:var(--hijau);background:#eaf7f0;color:var(--hijau);font-weight:800}
 </style>
 </head>
 <body>
@@ -309,11 +310,10 @@ function ringkas() {
   isiKategori();
   const list = tersaring();
   const pilih = $('kategori').value, lingkup = pilih ? data.filter(b => kat(b) === pilih) : data;
-  const belum = [...new Set(list.flatMap((b, i) => b.dihitung ? [] : [Math.floor(i / PER) + 1]))];
+  const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(b => b.dihitung)}));
   const sudah = lingkup.filter(b => b.dihitung).length;
   $('ringkas').innerHTML = `Sudah dihitung ${sudah} dari ${lingkup.length}<progress max="${lingkup.length || 1}" value="${sudah}"></progress>` +
-    (belum.length ? `<small>Halaman belum lengkap (ketuk):</small><br>` + belum.map(h => `<button data-h="${h}">${h}</button>`).join('')
-      : list.length ? '<small>Semua halaman sudah diisi.</small>' : '');
+    (semuaHal.length ? `<small>Halaman (ketuk), ✓ = sudah lengkap:</small><br>` + semuaHal.map(x => `<button data-h="${x.h}"${x.beres ? ' class="beres"' : ''}>${x.h}${x.beres ? ' ✓' : ''}</button>`).join('') : '');
 }
 
 async function isiQty(el) {
@@ -468,6 +468,7 @@ document.querySelectorAll('[data-buka]').forEach(t => t.onclick = () => $(t.data
 $('pesan').onclick = () => info('');
 // hanya satu form terbuka; ketuk di luar untuk menutup
 document.addEventListener('pointerdown', e => document.querySelectorAll('#menu[open], #app>details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+['touchstart', 'pointerdown'].forEach(j => document.addEventListener(j, e => { const m = $('menu'); if (m.open && !m.contains(e.target)) m.open = false; }, {capture: true, passive: true}));
 mulai();
 </script>
 </body>
