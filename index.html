@@ -22,6 +22,8 @@ tr.kat th{background:#0a66c233;font-size:13px;padding:10px 6px}
 #nav button{flex:1}
 #nav span{white-space:nowrap}
 button:disabled{opacity:.4}
+#isi tr[data-id] td:first-child{color:#e5484d;font-weight:bold}
+#isi tr.sudah td:first-child{color:#2fa84f}
 </style>
 </head>
 <body>
@@ -57,6 +59,7 @@ button:disabled{opacity:.4}
     <button id="simpan">Tambahkan</button>
   </details>
   <button id="unduh">Unduh hasil (Excel)</button>
+  <button id="hapus" style="background:#c0262d">Hapus periode ini</button>
   <button id="keluar">Keluar</button>
 </div>
 
@@ -125,7 +128,7 @@ function tampil() {
   ringkas();
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
-    return judul + `<tr data-id="${b.id}">
+    return judul + `<tr data-id="${b.id}" class="${b.dihitung ? 'sudah' : ''}">
     <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small></td>
     <td>${esc(b.serial_number) || '-'}</td>
     <td><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></td>
@@ -154,6 +157,7 @@ async function isiQty(el) {
     if (baris) {
       if (baris !== tr) baris.querySelector('.q').value = qty;
       baris.lastElementChild.textContent = selisih(b);
+      baris.classList.add('sudah');
     }
     ringkas();
     info(`Tersimpan: ${b.serial_number || b.tipe} = ${qty}`);
@@ -216,6 +220,27 @@ async function impor() {
   }
 }
 
+async function hapus() {
+  const id = $('periode').value;
+  if (!id) return info('Tidak ada periode untuk dihapus.');
+  const nama = $('periode').selectedOptions[0].textContent;
+  const jawab = prompt(`Hapus periode "${nama}" beserta semua hitungannya, untuk semua HP? Tidak bisa dibatalkan.\n\nKetik HAPUS untuk lanjut.`);
+  if (norm(jawab) !== 'HAPUS') return info('Batal, tidak ada yang dihapus.');
+  $('hapus').disabled = true;
+  try {
+    while (menyimpan) await new Promise(r => setTimeout(r, 100));
+    const barang = cek(await db.from('barang').delete().eq('periode_id', id).select('id'));
+    if (data.length && !barang.length) return info('Gagal: database menolak penghapusan.');
+    const p = cek(await db.from('periode').delete().eq('id', id).select('id'));
+    if (!p.length) return info('Gagal: periode tidak bisa dihapus.');
+    $('cari').value = '';
+    await muatPeriode();
+    info(`Periode "${nama}" sudah dihapus.`);
+  } finally {
+    $('hapus').disabled = false;
+  }
+}
+
 async function unduh() {
   while (menyimpan) await new Promise(r => setTimeout(r, 100));
   await muat();
@@ -240,6 +265,7 @@ $('berikut').onclick = () => pindah(1);
 $('simpan').onclick = simpan;
 $('impor').onclick = impor;
 $('unduh').onclick = unduh;
+$('hapus').onclick = hapus;
 $('isi').onchange = e => { if (e.target.classList.contains('q')) isiQty(e.target); };
 setInterval(() => { if (!$('app').hidden && !document.hidden && !mengetik()) muat(); }, 15000);
 mulai();
