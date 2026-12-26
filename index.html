@@ -168,7 +168,8 @@ td.atas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:ce
 .st{padding:1px 10px;border-radius:20px;background:#fdf0d5;color:#8a5700;font-size:11px;font-weight:700}
 tr.sudah .st{background:#dff3e8;color:#0d6a3c}
 tr.beda .st{background:#a82520;color:#fff}
-td.atas b{width:100%;margin:3px 0 7px;font-size:19px;line-height:1.25}
+td.atas .nama{width:100%;margin:0 0 8px;font-size:13px;line-height:1.4;color:var(--abu)}
+td.atas b{width:100%;margin:3px 0 4px;font-size:19px;line-height:1.25}
 td.bawah{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed #c5cddd;padding-top:8px}
 .sn{min-width:0;font:12px/1.4 ui-monospace,Menlo,monospace}
 td label{display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--abu)}
@@ -390,7 +391,7 @@ function tampil() {
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
     return judul + `<tr data-id="${b.id}" class="${b.dihitung ? (selisih(b) ? 'sudah beda' : 'sudah') : ''}">
-    <td class="atas"><span class="merek">${esc(b.merek)}</span><span class="st">${status(b)}</span><b>${esc(b.tipe) || '-'}</b></td>
+    <td class="atas"><span class="merek">${esc(b.merek)}</span><span class="st">${status(b)}</span><b>${esc(b.tipe) || '-'}</b>${b.nama_barang ? `<div class="nama">${esc(b.nama_barang)}</div>` : ''}</td>
     <td class="bawah"><span class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</span><label>Fisik<input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></label></td></tr>`;
   }).join('');
 }
