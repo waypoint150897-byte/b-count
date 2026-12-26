@@ -149,6 +149,11 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 .sama{display:flex;align-items:center;gap:4px;margin:8px 0 2px;padding:7px 10px;background:#fff;border:1px solid var(--garis);border-radius:10px;font-size:13px}
 .sama .inisial{width:22px;height:22px;font-size:11px}
 .sama span{margin-left:4px}
+#app>#lipat{order:0;display:flex;justify-content:space-between;align-items:center;margin:0;padding:6px 10px;background:#fff;border:1px solid var(--garis);border-radius:8px;color:var(--abu);font-size:13px;text-align:left}
+#lipatTeks{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#panah{color:var(--biru);font-size:15px;margin-left:8px}
+#app.tutup>:is(#periode,#kategori,#cari,#saring,#dimpor,#dtambah){display:none}
+#app.tutup #ringkas :is(.progres,small,small+br,.sama){display:none}
 </style>
 </head>
 <body>
@@ -176,7 +181,9 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 </div>
 
 <div id="app" hidden>
-  <select id="periode" aria-label="Periode"></select>
+  <button id="lipat" type="button"><span id="lipatTeks"></span><b id="panah"></b></button>
+
+<select id="periode" aria-label="Periode"></select>
   <details id="dimpor">
     <summary><span aria-label="Periode baru dari Excel" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg></span></summary>
 
@@ -369,14 +376,25 @@ lapTerakhir = '';
 if (document.hidden) saluran.untrack(); else lapor();
 });
 
+let lipat = false;
+try { lipat = localStorage.getItem('bcount-lipat') === '1'; } catch (e) {}
+function labelLipat() {
+const nama = el => (el.selectedOptions[0]?.textContent || '-').replace(/ \(\d+\/\d+\)$/, '');
+$('app').classList.toggle('tutup', lipat);
+const tersaringKah = $('kategori').value || $('cari').value || $('saring').value;
+$('lipatTeks').textContent = lipat ? `${nama($('periode'))}${tersaringKah ? ' · filter aktif' : ''}` : 'Sembunyikan menu';
+$('panah').textContent = lipat ? '▾' : '▴';
+$('lipat').setAttribute('aria-expanded', !lipat);
+}
 function ringkas() {
+labelLipat();
   isiKategori();
   const list = tersaring();
   const pilih = $('kategori').value, lingkup = pilih ? data.filter(b => kat(b) === pilih) : data;
   const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(b => b.dihitung)}));
   const sudah = lingkup.filter(b => b.dihitung).length;
 const lain = hadir(), di = lain[halaman + 1] || [];
-  $('ringkas').innerHTML = `Sudah dihitung ${sudah} dari ${lingkup.length}<progress max="${lingkup.length || 1}" value="${sudah}"></progress>` +
+  $('ringkas').innerHTML = `<div class="progres">Sudah dihitung ${sudah} dari ${lingkup.length}<progress max="${lingkup.length || 1}" value="${sudah}"></progress></div>` +
     (semuaHal.length ? `<small>Halaman (ketuk), ✓ = sudah lengkap:</small><br>` + semuaHal.map(x => `<button data-h="${x.h}" class="${x.beres ? 'beres' : ''}${x.h === halaman + 1 ? ' kini' : ''}">${x.h}${x.beres ? ' ✓' : ''}<span class="lencana">${(lain[x.h] || []).map(bulat).join('')}</span></button>`).join('') : '') +
 (di.length ? `<div class="sama">${di.map(bulat).join('')}<span>${esc(di.map(o => o[0]).join(', '))} juga di halaman ${halaman + 1}</span></div>` : '');
 lapor();
@@ -520,6 +538,7 @@ const pindah = n => {
 $('saring').onchange = e => { e.target.blur(); tahan.clear(); halaman = 0; tampil(); };
 $('sebelum').onclick = () => pindah(-1);
 $('berikut').onclick = () => pindah(1);
+$('lipat').onclick = () => { lipat = !lipat; try { localStorage.setItem('bcount-lipat', lipat ? '1' : '0'); } catch (e) {} labelLipat(); };
 $('simpan').onclick = simpan;
 $('ringkas').onclick = e => { const h = e.target.closest('button')?.dataset.h; if (h) { halaman = h - 1; tampil(); } };
 $('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
