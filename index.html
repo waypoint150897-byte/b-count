@@ -49,10 +49,11 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #aksi #hapus{color:#c0262d}
 #nav #nohal{width:56px;text-align:center;padding:8px 2px;margin:0}
 .lok{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:4px;background:#eef2f7;color:#334;font-size:11px;font-weight:normal}
+#ringkas button{width:auto;min-width:40px;margin:3px;padding:6px 8px;font-size:14px;background:#fff;color:#c0262d;border:1px solid #e5484d}
 </style>
 </head>
 <body>
-<h2>B-Count v5</h2>
+<h2>B-Count v6</h2>
 <div id="pesan"></div>
 
 <div id="login">
@@ -164,7 +165,14 @@ function tampil() {
   }).join('');
 }
 
-const ringkas = () => $('ringkas').textContent = `Sudah dihitung ${data.filter(b => b.dihitung).length} dari ${data.length}`;
+function ringkas() {
+  const q = norm($('cari').value);
+  const list = data.filter(b => norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
+  const belum = [...new Set(list.flatMap((b, i) => b.dihitung ? [] : [Math.floor(i / PER) + 1]))];
+  $('ringkas').innerHTML = `Sudah dihitung ${data.filter(b => b.dihitung).length} dari ${data.length}<br>` +
+    (belum.length ? `<small>Halaman belum lengkap (ketuk):</small><br>` + belum.map(h => `<button data-h="${h}">${h}</button>`).join('')
+      : list.length ? '<small>Semua halaman sudah diisi.</small>' : '');
+}
 
 async function isiQty(el) {
   const tr = el.closest('tr');
@@ -294,6 +302,7 @@ const pindah = n => { halaman += n; tampil(); $('tabel').scrollIntoView(); windo
 $('sebelum').onclick = () => pindah(-1);
 $('berikut').onclick = () => pindah(1);
 $('simpan').onclick = simpan;
+$('ringkas').onclick = e => { const h = e.target.dataset.h; if (h) { halaman = h - 1; tampil(); } };
 $('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
 $('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
