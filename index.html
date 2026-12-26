@@ -160,25 +160,21 @@ main{padding-bottom:8px}
 footer,body:not(:has(#app[hidden])) main{padding-bottom:80px}
 #pesan{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 #salah{margin:6px 0;padding:9px 12px;border-radius:10px;background:#fdeceb;border:1px solid #c9312c55;color:#a82520;font-size:14px;font-weight:600}
-/* Kartu: Belum, Cocok (ringkas), Kurang/Lebih */
-tr[data-id]{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:7px;box-shadow:0 1px 3px #14213d17;scroll-margin-top:calc(var(--kepala,120px) + 56px)}
+/* Kartu C: berkotak */
+tr[data-id]{display:block;background:#fff;border:1px solid #c5cddd;border-radius:14px;padding:10px 12px;margin-bottom:8px;scroll-margin-top:calc(var(--kepala,120px) + 56px)}
 td{display:block;overflow-wrap:anywhere}
-td.info{flex:1;min-width:0}
-td.info b{display:block;font-size:16px;line-height:1.3}
-.sn{font-size:13px}
-.nama{font-size:12px;color:var(--abu);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.st{display:inline-block;margin-top:5px;padding:1px 10px;border-radius:20px;background:#fdf0d5;color:#8a5700;font-size:11px;font-weight:700}
-input.q{display:block;width:64px;height:54px;margin:0;padding:4px;text-align:center;font-size:24px;font-weight:800;border:2px solid #b9c2d3;border-radius:12px}
-input.q::placeholder{text-align:center;font-size:14px;font-weight:600;color:var(--abu)}
-input.q:focus{border-color:var(--biru)}
-tr.sudah:not(.beda){padding:8px 12px}
-tr.sudah:not(.beda)::before{content:"✓";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hijau);color:#fff;font-weight:800}
-tr.sudah:not(.beda) td.info b{font-size:14px}
-tr.sudah:not(.beda) .sn{font-size:11px;color:var(--abu)}
-tr.sudah:not(.beda) :is(.nama,.st){display:none}
-tr.sudah:not(.beda) input.q{width:44px;height:38px;font-size:18px;border-width:1px;border-radius:9px}
-tr[data-id].beda{background:#fde6e4}
+td.atas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.merek{padding:1px 9px;border-radius:6px;background:#e3ecfc;color:#0b4aa8;font-size:11px;font-weight:700}
+.st{padding:1px 10px;border-radius:20px;background:#fdf0d5;color:#8a5700;font-size:11px;font-weight:700}
+tr.sudah .st{background:#dff3e8;color:#0d6a3c}
 tr.beda .st{background:#a82520;color:#fff}
+td.atas b{width:100%;margin:3px 0 7px;font-size:19px;line-height:1.25}
+td.bawah{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed #c5cddd;padding-top:8px}
+.sn{min-width:0;font:12px/1.4 ui-monospace,Menlo,monospace}
+td label{display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--abu)}
+input.q{width:60px;height:42px;margin:0;padding:4px;text-align:center;font-size:20px;font-weight:800;border:2px solid #b9c2d3;border-radius:10px}
+input.q:focus{border-color:var(--biru)}
+tr[data-id].beda{background:#fde6e4;border-color:#eaa5a1}
 tr.beda input.q{border-color:var(--merah);color:var(--merah)}
 input.q.gagal{border-color:var(--merah);background:#fdeceb}
 #ringkas .progres{display:flex;flex-wrap:wrap;justify-content:space-between}
@@ -186,12 +182,22 @@ input.q.gagal{border-color:var(--merah);background:#fdeceb}
 #halbar button{background:#fff;border-color:#fff;border-radius:10px}
 #halbar button.beres{background:#dff3e8;border-color:#dff3e8}
 #halbar button.kini{background:var(--biru);border-color:var(--biru);color:#fff;outline:0}
+/* Header berisi sapaan dan ringkasan */
+.judul p{line-height:1.45}
+#sapa{opacity:1;font-weight:600}
+#angka{display:flex;gap:6px;width:100%;text-align:center;font-size:11px}
+#angka div{flex:1;padding:3px;border:1px solid #ffffff55;border-radius:10px}
+#angka b{display:block;font-size:18px;line-height:1.2}
+header.kecil :is(#angka,#sapa){display:none}
+body:has(#app[hidden]) :is(#angka,#sapa){display:none}
+#ringkas{background:none;border:0;padding:0;margin:0}
+#ringkas:not(:has(.sama)){display:none}
 </style>
 </head>
 <body>
 <header>
 <img class="logo" src="data:image/jpeg;base64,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" alt="Logo B-Count">
-<div class="judul"><h1>B-Count</h1><p>Stock Opname Toko · Reza Gustina</p></div>
+<div class="judul"><h1>B-Count</h1><p>Dibuat oleh: Reza Gustina</p><p id="sapa"></p></div>
 <details id="menu">
 <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
   <div id="aksi">
@@ -202,6 +208,7 @@ input.q.gagal{border-color:var(--merah);background:#fdeceb}
     <button id="keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Keluar</button>
   </div>
 </details>
+<div id="angka"><div><b id="aSudah">0</b>Dihitung</div><div><b id="aBelum">0</b>Belum</div><div><b id="aSelisih">0</b>Selisih</div></div>
 <input id="cari" type="search" placeholder="Cari merek, tipe, atau SN" aria-label="Cari">
 </header>
 <main>
@@ -383,8 +390,8 @@ function tampil() {
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
     return judul + `<tr data-id="${b.id}" class="${b.dihitung ? (selisih(b) ? 'sudah beda' : 'sudah') : ''}">
-    <td class="info"><b>${esc(b.merek)} ${esc(b.tipe)}</b><div class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</div><div class="nama">${esc(b.nama_barang)}</div><span class="st">${status(b)}</span></td>
-    <td class="isi"><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" aria-label="Qty fisik" placeholder="Isi" value="${b.dihitung ? b.qty_fisik : ''}"></td></tr>`;
+    <td class="atas"><span class="merek">${esc(b.merek)}</span><span class="st">${status(b)}</span><b>${esc(b.tipe) || '-'}</b></td>
+    <td class="bawah"><span class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</span><label>Fisik<input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></label></td></tr>`;
   }).join('');
 }
 
@@ -435,7 +442,7 @@ function ringkas() {
   const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(b => b.dihitung)}));
   const sudah = lingkup.filter(b => b.dihitung).length;
 const lain = hadir(), di = lain[halaman + 1] || [];
-  $('ringkas').innerHTML = `<div class="progres"><span>${sudah}/${lingkup.length} dihitung</span><span>${Math.floor(sudah / (lingkup.length || 1) * 100)}%</span><progress max="${lingkup.length || 1}" value="${sudah}"></progress></div>` +
+  $('ringkas').innerHTML = `` +
     (semuaHal.length ? `<small>Halaman (ketuk), ✓ = sudah lengkap:</small>` : '') +
 (di.length ? `<div class="sama">${di.map(bulat).join('')}<span>${esc(di.map(o => o[0]).join(', '))} juga di halaman ${halaman + 1}</span></div>` : '');
   const bar = $('halbar'), geser = bar.scrollLeft;
@@ -454,6 +461,10 @@ function gayaBaru() {
   const el = $('chip'), geser = el.scrollLeft, k = $('kategori').value;
   el.innerHTML = [...$('kategori').options].map(o => `<button type="button" data-k="${esc(o.value)}" class="${o.value === k ? 'aktif' : ''}">${esc(o.value || 'Semua')}</button>`).join('');
   el.scrollLeft = geser;
+  $('sapa').textContent = `Halo, ${orang(siapa(user))[0]} · ${$('periode').selectedOptions[0]?.textContent || 'belum ada periode'}`;
+  $('aSudah').textContent = data.filter(b => b.dihitung).length;
+  $('aBelum').textContent = data.filter(b => !b.dihitung).length;
+  $('aSelisih').textContent = data.filter(b => b.dihitung && selisih(b) !== 0).length;
   $('nBelum').textContent = data.filter(b => !b.dihitung).length || '';
   $('nSelisih').textContent = data.filter(b => b.dihitung && selisih(b) !== 0).length || '';
   $('bawah').querySelectorAll('[data-s]').forEach(t => t.classList.toggle('aktif', t.dataset.s === $('saring').value));
@@ -641,6 +652,19 @@ $('pesan').onclick = () => info('');
 // hanya satu form terbuka; ketuk di luar untuk menutup
 document.addEventListener('pointerdown', e => document.querySelectorAll('#menu[open], #app>details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 ['touchstart', 'pointerdown'].forEach(j => document.addEventListener(j, e => { const m = $('menu'); if (m.open && !m.contains(e.target)) m.open = false; }, {capture: true, passive: true}));
+// header diringkas saat digulir; margin pengganti menjaga daftar tidak melompat
+const kepala = document.querySelector('header');
+addEventListener('scroll', () => {
+  const kecil = kepala.classList.contains('kecil');
+  if (!kecil && scrollY > 140) {
+    const tinggi = kepala.offsetHeight;
+    kepala.classList.add('kecil');
+    kepala.style.marginBottom = (tinggi - kepala.offsetHeight) + 'px';
+  } else if (kecil && scrollY < 40) {
+    kepala.classList.remove('kecil');
+    kepala.style.marginBottom = '';
+  }
+}, {passive: true});
 mulai();
 </script>
 </body>
