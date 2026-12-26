@@ -96,8 +96,7 @@ h1 svg{width:24px;height:24px;color:var(--biru)}
 #app>#periode{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%231456d9%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16v15H4zM4%2011h16M8%203v5M16%203v5%27/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%235b6579%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E")}
 #app>#kategori{order:2;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%231456d9%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%205h18l-7%208v6l-4-2v-4z%27/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%235b6579%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E")}
 #app>#cari{order:3;flex:1 1 0;width:0;padding-left:32px;background:#fff url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%235b6579%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M11%204a7%207%200%201%200%200%2014%207%207%200%200%200%200-14zM16%2016l5%205%27/%3E%3C/svg%3E") 9px center/16px no-repeat}
-#app>#dimpor,#app>#dtambah{order:4;width:40px;padding:0}
-#app>#dtambah{order:5;background:var(--biru);border-color:var(--biru);color:#fff}
+#app>#dimpor{order:4;width:40px;padding:0}
 #app>details>summary{list-style:none;display:grid;place-items:center;height:34px;padding:0}
 #app>details>summary::-webkit-details-marker{display:none}
 #app>details[open]{order:6;width:100%;padding:0 10px 8px;background:#fff;color:var(--tinta);border-color:var(--garis)}
@@ -132,7 +131,7 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 /* Form unggah & tambah: tombol tetap kecil, isian muncul melayang di bawahnya */
 #app{position:relative;align-content:flex-start}
 #app .panel{position:absolute;left:0;right:0;z-index:5;margin-top:6px;padding:8px 12px;background:#fff;color:var(--tinta);border:1px solid var(--garis);border-radius:12px;box-shadow:0 8px 24px #14213d26}
-#app>#dimpor[open],#app>#dtambah[open]{outline:2px solid var(--kuning);outline-offset:1px}
+#app>#dimpor[open]{outline:2px solid var(--kuning);outline-offset:1px}
 #ringkas button.beres{border-color:var(--hijau);background:#eaf7f0;color:var(--hijau);font-weight:800}
 /* Notifikasi */
 #pesan{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;padding:10px 18px 10px 12px;border-radius:999px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;background:#14213df2;box-shadow:0 8px 24px #14213d40;animation:muncul .18s ease-out}
@@ -152,7 +151,7 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 #app>#lipat{order:0;display:flex;justify-content:space-between;align-items:center;margin:0;padding:6px 10px;background:#fff;border:1px solid var(--garis);border-radius:8px;color:var(--abu);font-size:13px;text-align:left}
 #lipatTeks{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #panah{color:var(--biru);font-size:15px;margin-left:8px}
-#app.tutup>:is(#periode,#kategori,#cari,#saring,#dimpor,#dtambah){display:none}
+#app.tutup>:is(#periode,#kategori,#cari,#saring,#dimpor){display:none}
 #app.tutup #ringkas :is(.progres,small,small+br,.sama){display:none}
 </style>
 </head>
@@ -197,16 +196,6 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
   <select id="kategori" aria-label="Kategori"></select>
   <input id="cari" type="search" placeholder="Cari merek, tipe, atau serial number">
   <select id="saring" aria-label="Saring"><option value="">Semua</option><option value="belum">Belum dihitung</option><option value="selisih">Ada selisih</option></select>
-  <details id="dtambah">
-    <summary><span aria-label="Barang tidak ada di daftar" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary>
-
-<div class="panel">
-    <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
-    <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
-    <button id="simpan">Tambahkan</button>
-
-</div>
-  </details>
   <div id="ringkas"></div>
   <table id="tabel">
     <thead><tr><th>Merek / Tipe</th><th>Serial</th><th>Fisik</th><th>Selisih</th></tr></thead>
@@ -224,7 +213,6 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 <li><b>Buat periode:</b> ketuk ikon unggah, isi nama (boleh kosong), pilih file Excel, lalu <b>Impor</b>. Judul kolom di baris pertama: Merek, Tipe (atau Internal Reference), Serial Number, Qty. Yang dibaca sheet terakhir.</li>
 <li><b>Pilih periode</b> dan kategori, atau cari merek, tipe, atau serial number.</li>
 <li><b>Isi qty fisik</b> di kotak tiap barang, lalu ketuk selesai. Tunggu pesan "Tersimpan". Kotak merah berarti belum tersimpan.</li>
-<li><b>Barang tidak ada di daftar:</b> ketuk ikon +, isi serial number dan qty, lalu <b>Tambahkan</b>.</li>
 <li><b>Saring:</b> pilih Belum dihitung atau Ada selisih untuk cek ulang.</li>
 <li><b>Cek yang terlewat:</b> ketuk nomor halaman yang belum lengkap.</li>
 <li><b>Unduh</b> hasil ke Excel lewat menu ☰.</li>
@@ -292,10 +280,33 @@ async function mulai() {
   if (s) { user = s.user.email; await muatPeriode(); sambung(); }
 }
 
-async function muatPeriode(pilih) {
-  const p = cek(await db.from('periode').select('id,nama').order('dibuat', {ascending:false}));
+let daftarLama = '';
+async function ambilPeriode() {
+  return cek(await db.from('periode').select('id,nama').order('dibuat', {ascending:false}));
+}
+function isiPeriode(p, pilih) {
+  daftarLama = JSON.stringify(p);
   $('periode').innerHTML = p.map(x => `<option value="${x.id}">${esc(x.nama)}</option>`).join('');
-  if (pilih) $('periode').value = pilih;
+  if (pilih && p.some(x => String(x.id) === String(pilih))) $('periode').value = pilih;
+}
+
+async function muatPeriode(pilih) {
+  isiPeriode(await ambilPeriode(), pilih);
+  await muat();
+}
+
+// dipanggil berkala: periode baru atau terhapus dari HP lain ikut muncul/hilang
+async function segarkan() {
+  if ($('app').hidden || document.hidden || mengetik() || menyimpan) return;
+  const p = await ambilPeriode();
+  if (document.activeElement !== $('periode') && !mengetik() && JSON.stringify(p) !== daftarLama) {
+    const lama = $('periode').value;
+    isiPeriode(p, lama);
+    if ($('periode').value !== lama) {
+      tahan.clear(); $('cari').value = ''; $('kategori').value = '';
+      if (lama && !p.some(x => String(x.id) === lama)) info('Periode yang dibuka sudah dihapus dari HP lain.');
+    }
+  }
   await muat();
 }
 
@@ -433,24 +444,6 @@ async function isiQty(el) {
   }
 }
 
-async function simpan() {
-  const sn = $('sn').value.trim(), qty = Number($('qty').value), id = $('periode').value;
-  if (!id) return info('Buat atau pilih periode dulu.');
-  if (!sn || $('qty').value === '' || !Number.isInteger(qty) || qty < 0) return info('Isi serial number dan qty dengan benar.');
-  await muat();
-  if (data.some(b => norm(b.serial_number || b.tipe) === norm(sn))) {
-    $('kategori').value = '';
-    $('cari').value = sn;
-    tampil();
-    return info('Barang ini sudah ada di daftar. Isi qty di barisnya.');
-  }
-  cek(await db.from('barang').insert({qty_fisik: qty, petugas: user, dihitung: new Date().toISOString(),
-    periode_id: id, serial_number: sn, merek: '(tidak ada di Excel)', tipe: '', qty_sistem: 0, ada_di_excel: false}));
-  info(`Ditambahkan: ${sn} = ${qty}`);
-  $('sn').value = $('qty').value = '';
-  await muat();
-}
-
 async function impor() {
   const f = $('file').files[0], nama = $('nama').value.trim();
   if (!f) return info('Pilih file dulu.');
@@ -464,7 +457,8 @@ async function impor() {
         nama_brg = k(/^product$|product.*name|nama.*(barang|produk)|description|deskripsi/i);
   if (!merek || !tipe || !sn || !qty) return info('Judul kolom harus: Merek, Tipe, Serial Number, Qty (di baris pertama).');
   const isi = rows.filter(r => String(r[merek] + r[tipe] + r[sn]).trim());
-  if (isi.some(r => !Number.isInteger(Number(r[qty])))) return info('Ada Qty yang bukan angka bulat.');
+  const salah = isi.filter(r => String(r[qty]).trim() === '' || !Number.isInteger(Number(r[qty])));
+  if (salah.length) return info(`Impor gagal: Qty kosong atau bukan angka bulat di baris Excel ${salah.slice(0, 5).map(r => r.__rowNum__ + 1).join(', ')}${salah.length > 5 ? ` dan ${salah.length - 5} baris lain` : ''}.`);
   info('Mengimpor...');
   $('impor').disabled = true;
   let p;
@@ -539,7 +533,6 @@ $('saring').onchange = e => { e.target.blur(); tahan.clear(); halaman = 0; tampi
 $('sebelum').onclick = () => pindah(-1);
 $('berikut').onclick = () => pindah(1);
 $('lipat').onclick = () => { lipat = !lipat; try { localStorage.setItem('bcount-lipat', lipat ? '1' : '0'); } catch (e) {} labelLipat(); };
-$('simpan').onclick = simpan;
 $('ringkas').onclick = e => { const h = e.target.closest('button')?.dataset.h; if (h) { halaman = h - 1; tampil(); } };
 $('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
 $('nohal').onfocus = e => e.target.select();
@@ -547,7 +540,8 @@ $('impor').onclick = impor;
 $('unduh').onclick = unduh;
 $('hapus').onclick = hapus;
 $('isi').onchange = e => { if (e.target.classList.contains('q')) isiQty(e.target); };
-setInterval(() => { if (!$('app').hidden && !document.hidden && !mengetik()) muat(); }, 15000);
+setInterval(segarkan, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(); });
 $('aksi').addEventListener('click', () => $('menu').open = false);
 document.querySelectorAll('[data-buka]').forEach(t => t.onclick = () => $(t.dataset.buka).showModal());
 $('pesan').onclick = () => info('');
