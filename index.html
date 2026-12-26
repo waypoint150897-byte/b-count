@@ -129,6 +129,10 @@ tr[data-id],#tabel{scroll-margin-top:100px}
 tr[data-id].beda{background:#fde3e1;border-left-color:var(--merah)}
 tr.beda input.q{border-color:var(--merah);color:var(--merah)}
 tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
+/* Form unggah & tambah: tombol tetap kecil, isian muncul melayang di bawahnya */
+#app{position:relative;align-content:flex-start}
+#app .panel{position:absolute;left:0;right:0;z-index:5;margin-top:6px;padding:8px 12px;background:#fff;color:var(--tinta);border:1px solid var(--garis);border-radius:12px;box-shadow:0 8px 24px #14213d26}
+#app>#dimpor[open],#app>#dtambah[open]{outline:2px solid var(--kuning);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -159,18 +163,26 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
   <select id="periode" aria-label="Periode"></select>
   <details id="dimpor">
     <summary><span aria-label="Periode baru dari Excel" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg></span></summary>
+
+<div class="panel">
     <input id="nama" placeholder="Nama periode (opsional)">
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
     <button id="impor">Impor</button>
+
+</div>
   </details>
   <select id="kategori" aria-label="Kategori"></select>
   <input id="cari" type="search" placeholder="Cari merek, tipe, atau serial number">
   <select id="saring" aria-label="Saring"><option value="">Semua</option><option value="belum">Belum dihitung</option><option value="selisih">Ada selisih</option></select>
   <details id="dtambah">
     <summary><span aria-label="Barang tidak ada di daftar" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+
+<div class="panel">
     <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
     <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
     <button id="simpan">Tambahkan</button>
+
+</div>
   </details>
   <div id="ringkas"></div>
   <table id="tabel">
@@ -454,6 +466,8 @@ setInterval(() => { if (!$('app').hidden && !document.hidden && !mengetik()) mua
 $('aksi').addEventListener('click', () => $('menu').open = false);
 document.querySelectorAll('[data-buka]').forEach(t => t.onclick = () => $(t.dataset.buka).showModal());
 $('pesan').onclick = () => info('');
+// hanya satu form terbuka; ketuk di luar untuk menutup
+document.addEventListener('click', e => document.querySelectorAll('#app>details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 mulai();
 </script>
 </body>
