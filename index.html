@@ -62,11 +62,32 @@ input.q.gagal{border-color:var(--merah);background:#fdeceb}
 #nav button{flex:1;padding:12px 4px}
 #nav span{white-space:nowrap}
 #nav #nohal{width:56px;text-align:center;padding:10px 2px}
+main{padding-top:8px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+#app>*{grid-column:1/-1;min-width:0;margin:0}
+#app>#periode,#app>#kategori,#app>#cari{margin:0;height:36px;font-size:16px}
+#app>#periode{grid-column:1;order:-1}
+#app>#kategori{grid-column:2;order:-1}
+#app>details{padding:0 10px;border-radius:8px}
+#app>details>summary{padding:7px 0;font-size:14px}
+#ringkas{font-size:14px}
+#ringkas progress{height:6px;margin:4px 0}
+#ringkas button{min-width:34px;margin:2px;padding:3px 6px;font-size:13px;border-radius:6px}
+tr.kat th{padding:6px 4px 4px;font-size:13px}
+tr[data-id]{grid-template-columns:minmax(0,1fr) 62px;column-gap:8px;padding:7px 9px;margin-bottom:5px;border-radius:8px;border-left-width:4px}
+td:nth-child(1){display:flex;flex-wrap:wrap;align-items:center;align-content:center;column-gap:6px;font-size:14px}
+td:nth-child(1) br{display:none}
+td:nth-child(1) small{font-size:14px;font-weight:700}
+.nama{order:1;width:100%;margin:1px 0 0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lok{margin:0;padding:0 6px;font-size:11px}
+td:nth-child(2){margin-top:2px;font-size:11px}
+td:nth-child(4){margin-top:2px;font-size:11px}
+input.q{height:42px;font-size:20px;border-radius:8px}
 </style>
 </head>
 <body>
 <header>
-<h1>B-Count</h1>
+<h1>B-Count <small style="font-size:12px;color:var(--abu)">v9</small></h1>
 <details id="menu">
 <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
   <div id="aksi">
