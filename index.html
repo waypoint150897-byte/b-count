@@ -14,7 +14,9 @@ button{background:#0a66c2;color:#fff;border:0}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 4px;border-bottom:1px solid #8884;text-align:left;word-break:break-all}
 [hidden]{display:none}
-#pesan{min-height:1.4em;font-weight:bold}
+#pesan{min-height:1.4em;font-weight:bold;position:sticky;top:0;background:Canvas;padding:4px 0}
+input.q{width:64px;margin:0;text-align:center}
+input.q.gagal{border:2px solid #d33}
 </style>
 </head>
 <body>
@@ -31,20 +33,23 @@ th,td{padding:8px 4px;border-bottom:1px solid #8884;text-align:left;word-break:b
   <select id="periode"></select>
   <details>
     <summary>Periode baru dari Excel</summary>
-    <input id="nama" placeholder="Nama periode, mis. Januari 2027">
+    <input id="nama" placeholder="Nama periode (opsional)">
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
     <button id="impor">Impor</button>
   </details>
   <hr>
-  <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
-  <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
-  <button id="simpan">Simpan hitungan</button>
   <input id="cari" placeholder="Cari merek, tipe, atau serial number">
   <div id="ringkas"></div>
   <table>
     <thead><tr><th>Merek / Tipe</th><th>Serial</th><th>Fisik</th><th>Selisih</th></tr></thead>
     <tbody id="isi"></tbody>
   </table>
+  <details>
+    <summary>Barang tidak ada di daftar</summary>
+    <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
+    <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
+    <button id="simpan">Tambahkan</button>
+  </details>
   <button id="unduh">Unduh hasil (Excel)</button>
   <button id="keluar">Keluar</button>
 </div>
@@ -60,7 +65,8 @@ const $ = id => document.getElementById(id);
 const info = t => $('pesan').textContent = t;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s ?? '').trim().toUpperCase();
-let data = [], user = '', pilih = null;
+let data = [], user = '', versi = 0, menyimpan = 0, tampilId = '';
+const mengetik = () => document.activeElement?.classList.contains('q');
 
 const cek = r => { if (r.error) { info('Gagal: ' + r.error.message); throw r.error; } return r.data; };
 const selisih = b => b.dihitung ? b.qty_fisik - b.qty_sistem : null;
@@ -80,7 +86,7 @@ async function muatPeriode(pilih) {
 }
 
 async function muat() {
-  const id = $('periode').value;
+  const id = $('periode').value, v = versi;
   if (!id) { data = []; return tampil(); }
   const semua = [];
   for (let i = 0; ; i += 1000) {
@@ -89,18 +95,48 @@ async function muat() {
     semua.push(...d);
     if (d.length < 1000) break;
   }
-  if (id === $('periode').value) { data = semua; tampil(); }
+  // jangan timpa isian yang sedang diketik atau baru disimpan
+  if (id !== $('periode').value) return;
+  if (id === tampilId && (v !== versi || menyimpan || mengetik())) return;
+  tampilId = id; data = semua; tampil();
 }
 
 function tampil() {
   const q = norm($('cari').value);
   const list = data.filter(b => norm(`${b.merek} ${b.tipe} ${b.serial_number}`).includes(q));
-  $('ringkas').textContent = `Sudah dihitung ${data.filter(b => b.dihitung).length} dari ${data.length}`;
+  ringkas();
   $('isi').innerHTML = list.map(b => `<tr data-id="${b.id}">
     <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small></td>
     <td>${esc(b.serial_number) || '-'}</td>
-    <td>${b.dihitung ? b.qty_fisik : '-'}</td>
+    <td><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></td>
     <td>${selisih(b) ?? '-'}</td></tr>`).join('');
+}
+
+const ringkas = () => $('ringkas').textContent = `Sudah dihitung ${data.filter(b => b.dihitung).length} dari ${data.length}`;
+
+async function isiQty(el) {
+  const tr = el.closest('tr');
+  const b = data.find(x => String(x.id) === tr.dataset.id);
+  if (!b) return;
+  const lama = b.dihitung ? String(b.qty_fisik) : '';
+  const qty = Number(el.value);
+  if (el.value === '') { el.value = lama; return; }
+  if (!Number.isInteger(qty) || qty < 0) { el.value = lama; return info('Qty harus angka bulat, minimal 0.'); }
+  const hitung = {qty_fisik: qty, petugas: user, dihitung: new Date().toISOString()};
+  versi++; menyimpan++;
+  try {
+    cek(await db.from('barang').update(hitung).eq('id', b.id).select().single());
+    Object.assign(b, hitung);
+    el.classList.remove('gagal');
+    tr.lastElementChild.textContent = selisih(b);
+    ringkas();
+    info(`Tersimpan: ${b.serial_number || b.tipe} = ${qty}`);
+  } catch (e) {
+    el.classList.add('gagal');
+    info('BELUM tersimpan: ' + (b.serial_number || b.tipe) + '. Isi ulang qty-nya.');
+  } finally {
+    versi++; menyimpan--;
+  }
 }
 
 async function simpan() {
@@ -108,29 +144,21 @@ async function simpan() {
   if (!id) return info('Buat atau pilih periode dulu.');
   if (!sn || $('qty').value === '' || !Number.isInteger(qty) || qty < 0) return info('Isi serial number dan qty dengan benar.');
   await muat();
-  let cocok = data.filter(b => pilih ? b.id === pilih : norm(b.serial_number) === norm(sn));
-  if (!cocok.length) {
-    const setipe = data.filter(b => norm(b.tipe) === norm(sn));
-    if (setipe.some(b => b.serial_number)) return info('Tipe ini punya serial number. Ketik serial number-nya.');
-    cocok = setipe;
+  if (data.some(b => norm(b.serial_number || b.tipe) === norm(sn))) {
+    $('cari').value = sn;
+    tampil();
+    return info('Barang ini sudah ada di daftar. Isi qty di barisnya.');
   }
-  if (cocok.length > 1) return info('Ada beberapa baris yang cocok. Ketuk barisnya di tabel.');
-  const hitung = {qty_fisik: qty, petugas: user, dihitung: new Date().toISOString()};
-  if (cocok.length) {
-    cek(await db.from('barang').update(hitung).eq('id', cocok[0].id).select().single());
-  } else {
-    if (!confirm(sn + ' tidak ada di Excel. Tambahkan?')) return;
-    cek(await db.from('barang').insert({...hitung, periode_id: id, serial_number: sn, merek: '(tidak ada di Excel)', tipe: '', qty_sistem: 0, ada_di_excel: false}));
-  }
-  info(`Tersimpan: ${sn} = ${qty}`);
+  cek(await db.from('barang').insert({qty_fisik: qty, petugas: user, dihitung: new Date().toISOString(),
+    periode_id: id, serial_number: sn, merek: '(tidak ada di Excel)', tipe: '', qty_sistem: 0, ada_di_excel: false}));
+  info(`Ditambahkan: ${sn} = ${qty}`);
   $('sn').value = $('qty').value = '';
-  pilih = null;
   await muat();
 }
 
 async function impor() {
   const f = $('file').files[0], nama = $('nama').value.trim();
-  if (!f || !nama) return info('Isi nama periode dan pilih file.');
+  if (!f) return info('Pilih file dulu.');
   const wb = XLSX.read(await f.arrayBuffer());
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(-1)], {defval:''});
   const kolom = Object.keys(rows[0] || {});
@@ -144,7 +172,7 @@ async function impor() {
   $('impor').disabled = true;
   let p;
   try {
-    p = cek(await db.from('periode').insert({nama}).select().single());
+    p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single());
     const baris = isi.map(r => ({periode_id: p.id, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
       serial_number: String(r[sn]).trim(), qty_sistem: Number(r[qty]), ada_di_excel: true}));
     for (let i = 0; i < baris.length; i += 500)
@@ -163,6 +191,7 @@ async function impor() {
 }
 
 async function unduh() {
+  while (menyimpan) await new Promise(r => setTimeout(r, 100));
   await muat();
   const hasil = data.map(b => ({Merek: b.merek, Tipe: b.tipe, 'Serial Number': b.serial_number,
     'Qty Sistem': b.qty_sistem, 'Qty Fisik': b.dihitung ? b.qty_fisik : '', Selisih: selisih(b) ?? 'belum dihitung', Petugas: b.petugas || ''}));
@@ -177,21 +206,13 @@ $('masuk').onclick = async () => {
   await mulai();
 };
 $('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
-$('periode').onchange = () => { pilih = null; muat(); };
-$('sn').oninput = () => pilih = null;
+$('periode').onchange = () => { $('cari').value = ''; muat(); };
 $('cari').oninput = tampil;
 $('simpan').onclick = simpan;
 $('impor').onclick = impor;
 $('unduh').onclick = unduh;
-$('isi').onclick = e => {
-  const tr = e.target.closest('tr');
-  if (!tr) return;
-  const b = data.find(x => x.id === tr.dataset.id);
-  pilih = b.id;
-  $('sn').value = b.serial_number || b.tipe;
-  $('qty').focus();
-};
-setInterval(() => { if (!$('app').hidden && !document.hidden) muat(); }, 15000);
+$('isi').onchange = e => { if (e.target.classList.contains('q')) isiQty(e.target); };
+setInterval(() => { if (!$('app').hidden && !document.hidden && !mengetik()) muat(); }, 15000);
 mulai();
 </script>
 </body>
