@@ -46,20 +46,6 @@ table,tbody{display:block;width:100%}
 thead{display:none}
 tr.kat{display:block}
 tr.kat th{display:block;text-align:left;font-size:14px;color:var(--abu);padding:14px 4px 6px}
-tr[data-id]{display:grid;grid-template-columns:minmax(0,1fr) 84px;column-gap:10px;background:#fff;border-radius:12px;border-left:6px solid var(--kuning);padding:12px;margin-bottom:8px;scroll-margin-top:12px}
-tr.sudah{border-left-color:var(--hijau);background:#eaf7f0}
-td{display:block;overflow-wrap:anywhere}
-td:nth-child(1){grid-column:1;grid-row:1;font-weight:800;font-size:15px}
-td:nth-child(1) small{font-weight:600;font-size:14px}
-.nama{font-weight:400;font-size:13px;color:var(--abu);line-height:1.35;margin-top:3px}
-.lok{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:5px;background:var(--latar);font-size:12px;font-weight:600}
-td:nth-child(2){grid-column:1;grid-row:2;font-size:12px;color:var(--abu);margin-top:6px}
-td:nth-child(2)::before{content:"SN "}
-td:nth-child(3){grid-column:2;grid-row:1}
-td:nth-child(4){grid-column:2;grid-row:2;text-align:center;font-size:12px;color:var(--abu);align-self:end}
-td:nth-child(4)::before{content:"Selisih "}
-input.q{margin:0;height:60px;padding:4px;text-align:center;font-size:26px;font-weight:800;border:2px solid var(--biru)}
-input.q.gagal{border-color:var(--merah);background:#fdeceb}
 #nav{display:flex;gap:8px;align-items:center;margin:8px 0}
 #nav button{flex:1;padding:12px 4px}
 #nav span{white-space:nowrap}
@@ -76,15 +62,6 @@ main{padding-top:8px}
 #ringkas progress{height:6px;margin:4px 0}
 #halbar button{min-width:34px;margin:2px;padding:3px 6px;font-size:13px;border-radius:6px}
 tr.kat th{padding:6px 4px 4px;font-size:13px}
-tr[data-id]{grid-template-columns:minmax(0,1fr) 62px;column-gap:8px;padding:7px 9px;margin-bottom:5px;border-radius:8px;border-left-width:4px}
-td:nth-child(1){display:flex;flex-wrap:wrap;align-items:center;align-content:center;column-gap:6px;font-size:14px}
-td:nth-child(1) br{display:none}
-td:nth-child(1) small{font-size:14px;font-weight:700}
-.nama{order:1;width:100%;margin:1px 0 0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lok{margin:0;padding:0 6px;font-size:11px}
-td:nth-child(2){margin-top:2px;font-size:11px}
-td:nth-child(4){margin-top:2px;font-size:11px}
-input.q{height:42px;font-size:20px;border-radius:8px}
 header{padding:4px 14px}
 h1{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--tinta)}
 h1 svg{width:24px;height:24px;color:var(--biru)}
@@ -105,7 +82,6 @@ header{position:sticky;top:0;z-index:6;box-shadow:0 2px 8px #14213d14}
 h1 img{width:34px;height:34px;border-radius:50%;border:1px solid var(--garis);object-fit:cover}
 footer{text-align:center;font-size:12px;color:var(--abu);padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
 main{padding-bottom:24px}
-tr[data-id]{scroll-margin-top:56px}
 header{display:flex;gap:12px;align-items:center;padding:10px 14px 16px;color:#fff;border:0;border-radius:0 0 22px 22px;background:radial-gradient(120% 55% at 20% 115%,#3b9bea66 60%,transparent 61%),linear-gradient(160deg,#0b60d8,#0a3f9e);box-shadow:0 4px 12px #0a3f9e40}
 header .logo{width:56px;height:56px;border-radius:14px;border:2px solid #ffffff55;flex:none}
 .judul{min-width:0}
@@ -122,12 +98,8 @@ dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 8px;font-size:18px}
 dialog h3{margin:10px 0 0;font-size:15px}
 dialog ol{padding-left:20px;margin:6px 0}
-tr[data-id],#tabel{scroll-margin-top:100px}
 #app>#cari{grid-column:1}
 #app>#saring{grid-column:2;margin:0;height:36px;padding:4px 10px;border-radius:8px}
-tr[data-id].beda{background:#fde3e1;border-left-color:var(--merah)}
-tr.beda input.q{border-color:var(--merah);color:var(--merah)}
-tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 /* Form unggah & tambah: tombol tetap kecil, isian muncul melayang di bawahnya */
 #app{position:relative;align-content:flex-start}
 #app .panel{position:absolute;left:0;right:0;z-index:5;margin-top:6px;padding:8px 12px;background:#fff;color:var(--tinta);border:1px solid var(--garis);border-radius:12px;box-shadow:0 8px 24px #14213d26}
@@ -158,7 +130,6 @@ tr.beda td:nth-child(4){color:var(--merah);font-weight:800}
 #halbar::-webkit-scrollbar{display:none}
 #app>#halbar:empty{display:none}
 #halbar button{flex:none;width:auto;margin:0;height:32px;font-weight:600}
-tr[data-id],#tabel{scroll-margin-top:calc(var(--kepala,94px) + 56px)}
 /* Gaya baru ala SA Companion */
 header{flex-wrap:wrap;gap:8px 10px;padding:10px 14px 12px;border-radius:0 0 20px 20px}
 header .logo{width:42px;height:42px;border-radius:11px}
@@ -180,17 +151,6 @@ body:has(input.q:focus) #bawah{display:none}
 #ringkas{background:#fff;border:1px solid var(--garis);border-radius:12px;padding:8px 12px}
 #ringkas small{display:none}
 #ringkas progress{margin:6px 0 0}
-tr[data-id]{border-radius:12px;padding:10px;margin-bottom:6px;box-shadow:0 1px 3px #14213d14}
-tr[data-id].sudah{background:#fff}
-tr[data-id].beda{background:#fff5f4}
-td:nth-child(1){display:block}
-td:nth-child(1)::before{content:"Belum";display:table;margin-bottom:3px;padding:1px 9px;border-radius:20px;background:#fdf0d5;color:#8a5700;font-size:11px;font-weight:600}
-tr.sudah td:nth-child(1)::before{content:"Cocok";background:#dff3e8;color:#0d6a3c}
-tr.beda td:nth-child(1)::before{content:"Selisih";background:#fbdcda;color:#a82520}
-td:nth-child(1) small{margin-left:6px}
-.nama{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.lok{margin-top:3px}
-input.q{border-radius:10px}
 #bawah{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;max-width:600px;margin:auto;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -2px 10px #14213d1f}
 #bawah button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:6px 0;border:0;background:none;color:var(--abu);font-size:11px}
 #bawah button.aktif{color:var(--biru)}
@@ -199,6 +159,33 @@ input.q{border-radius:10px}
 main{padding-bottom:8px}
 footer,body:not(:has(#app[hidden])) main{padding-bottom:80px}
 #pesan{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+#salah{margin:6px 0;padding:9px 12px;border-radius:10px;background:#fdeceb;border:1px solid #c9312c55;color:#a82520;font-size:14px;font-weight:600}
+/* Kartu: Belum, Cocok (ringkas), Kurang/Lebih */
+tr[data-id]{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:7px;box-shadow:0 1px 3px #14213d17;scroll-margin-top:calc(var(--kepala,120px) + 56px)}
+td{display:block;overflow-wrap:anywhere}
+td.info{flex:1;min-width:0}
+td.info b{display:block;font-size:16px;line-height:1.3}
+.sn{font-size:13px}
+.nama{font-size:12px;color:var(--abu);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st{display:inline-block;margin-top:5px;padding:1px 10px;border-radius:20px;background:#fdf0d5;color:#8a5700;font-size:11px;font-weight:700}
+input.q{display:block;width:64px;height:54px;margin:0;padding:4px;text-align:center;font-size:24px;font-weight:800;border:2px solid #b9c2d3;border-radius:12px}
+input.q::placeholder{text-align:center;font-size:14px;font-weight:600;color:var(--abu)}
+input.q:focus{border-color:var(--biru)}
+tr.sudah:not(.beda){padding:8px 12px}
+tr.sudah:not(.beda)::before{content:"✓";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hijau);color:#fff;font-weight:800}
+tr.sudah:not(.beda) td.info b{font-size:14px}
+tr.sudah:not(.beda) .sn{font-size:11px;color:var(--abu)}
+tr.sudah:not(.beda) :is(.nama,.st){display:none}
+tr.sudah:not(.beda) input.q{width:44px;height:38px;font-size:18px;border-width:1px;border-radius:9px}
+tr[data-id].beda{background:#fde6e4}
+tr.beda .st{background:#a82520;color:#fff}
+tr.beda input.q{border-color:var(--merah);color:var(--merah)}
+input.q.gagal{border-color:var(--merah);background:#fdeceb}
+#ringkas .progres{display:flex;flex-wrap:wrap;justify-content:space-between}
+#ringkas progress{width:100%;height:10px;accent-color:var(--hijau)}
+#halbar button{background:#fff;border-color:#fff;border-radius:10px}
+#halbar button.beres{background:#dff3e8;border-color:#dff3e8}
+#halbar button.kini{background:var(--biru);border-color:var(--biru);color:#fff;outline:0}
 </style>
 </head>
 <body>
@@ -223,6 +210,7 @@ footer,body:not(:has(#app[hidden])) main{padding-bottom:80px}
 <div id="login">
   <input id="email" type="email" placeholder="Email" autocomplete="username">
   <input id="sandi" type="password" placeholder="Password" autocomplete="current-password">
+  <p id="salah" role="alert" hidden></p>
   <button id="masuk">Masuk</button>
 </div>
 
@@ -325,6 +313,7 @@ const mengetik = () => !!document.activeElement?.matches('.q,#nohal');
 
 const cek = r => { if (r.error) { info('Gagal: ' + r.error.message); throw r.error; } return r.data; };
 const selisih = b => b.dihitung ? b.qty_fisik - b.qty_sistem : null;
+const status = b => !b.dihitung ? 'Belum' : !selisih(b) ? 'Cocok' : (selisih(b) < 0 ? 'Kurang ' : 'Lebih ') + Math.abs(selisih(b));
 
 async function mulai() {
   const s = cek(await db.auth.getSession()).session;
@@ -394,10 +383,8 @@ function tampil() {
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
     return judul + `<tr data-id="${b.id}" class="${b.dihitung ? (selisih(b) ? 'sudah beda' : 'sudah') : ''}">
-    <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small><div class="nama">${esc(b.nama_barang)}</div>${b.lokasi ? `<span class="lok">${esc(b.lokasi)}</span>` : ''}</td>
-    <td>${esc(b.serial_number) || '-'}</td>
-    <td><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" aria-label="Qty fisik" value="${b.dihitung ? b.qty_fisik : ''}"></td>
-    <td>${selisih(b) ?? '-'}</td></tr>`;
+    <td class="info"><b>${esc(b.merek)} ${esc(b.tipe)}</b><div class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</div><div class="nama">${esc(b.nama_barang)}</div><span class="st">${status(b)}</span></td>
+    <td class="isi"><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" aria-label="Qty fisik" placeholder="Isi" value="${b.dihitung ? b.qty_fisik : ''}"></td></tr>`;
   }).join('');
 }
 
@@ -448,7 +435,7 @@ function ringkas() {
   const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(b => b.dihitung)}));
   const sudah = lingkup.filter(b => b.dihitung).length;
 const lain = hadir(), di = lain[halaman + 1] || [];
-  $('ringkas').innerHTML = `<div class="progres">Sudah dihitung ${sudah} dari ${lingkup.length}<progress max="${lingkup.length || 1}" value="${sudah}"></progress></div>` +
+  $('ringkas').innerHTML = `<div class="progres"><span>${sudah}/${lingkup.length} dihitung</span><span>${Math.floor(sudah / (lingkup.length || 1) * 100)}%</span><progress max="${lingkup.length || 1}" value="${sudah}"></progress></div>` +
     (semuaHal.length ? `<small>Halaman (ketuk), ✓ = sudah lengkap:</small>` : '') +
 (di.length ? `<div class="sama">${di.map(bulat).join('')}<span>${esc(di.map(o => o[0]).join(', '))} juga di halaman ${halaman + 1}</span></div>` : '');
   const bar = $('halbar'), geser = bar.scrollLeft;
@@ -502,7 +489,7 @@ async function isiQty(el) {
     const baris = $('isi').querySelector(`tr[data-id="${b.id}"]`);
     if (baris) {
       if (baris !== tr) baris.querySelector('.q').value = qty;
-      baris.lastElementChild.textContent = selisih(b);
+      baris.querySelector('.st').textContent = status(b);
       baris.classList.add('sudah');
       baris.classList.toggle('beda', selisih(b) !== 0);
     }
@@ -585,11 +572,39 @@ async function unduh() {
   XLSX.writeFile(wb, 'hasil-stock-opname.xlsx');
 }
 
-$('masuk').onclick = async () => {
-  cek(await db.auth.signInWithPassword({email: $('email').value.trim(), password: $('sandi').value}));
-  info('');
-  await mulai();
-};
+function salahLogin(teks) {
+  $('salah').textContent = teks;
+  $('salah').hidden = !teks;
+}
+async function masuk() {
+  const email = $('email').value.trim(), password = $('sandi').value;
+  if (!email && !password) return salahLogin('Email dan password belum diisi.');
+  if (!email) return salahLogin('Email belum diisi.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return salahLogin('Format email belum benar. Contoh: nama@email.com');
+  if (!password) return salahLogin('Password belum diisi.');
+  salahLogin('');
+  $('masuk').disabled = true;
+  $('masuk').textContent = 'Memeriksa...';
+  try {
+    const { error } = await db.auth.signInWithPassword({email, password});
+    if (error) {
+      return salahLogin(/invalid login credentials/i.test(error.message) ? 'Email atau password salah. Cek lagi, lalu coba masuk.'
+        : /fetch|network/i.test(error.message) || error.status === 0 ? 'Tidak bisa terhubung. Cek koneksi internet.'
+        : error.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.'
+        : 'Gagal masuk: ' + error.message);
+    }
+    $('sandi').value = '';
+    await mulai();
+  } finally {
+    $('masuk').disabled = false;
+    $('masuk').textContent = 'Masuk';
+  }
+}
+$('masuk').onclick = masuk;
+['email', 'sandi'].forEach(id => {
+  $(id).oninput = () => salahLogin('');
+  $(id).onkeydown = e => { if (e.key === 'Enter') masuk(); };
+});
 $('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
 $('periode').onchange = () => { tahan.clear(); $('cari').value = ''; $('kategori').value = ''; muat(); };
 $('kategori').onchange = e => { e.target.blur(); tahan.clear(); halaman = 0; tampil(); };
