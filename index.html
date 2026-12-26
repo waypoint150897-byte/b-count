@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="B-Count">
 <title>B-Count</title>
 <style>
-:root{color-scheme:light dark}
+:root{color-scheme:light}
 body{font-family:system-ui,sans-serif;margin:0 auto;max-width:600px;padding:12px}
 input,select,button{font-size:16px;padding:10px;margin:4px 0;width:100%;box-sizing:border-box;border-radius:8px;border:1px solid #8886}
 button{background:#0a66c2;color:#fff;border:0}
@@ -30,10 +30,29 @@ tr.kat th{background:#0a66c233;font-size:13px;padding:10px 6px}
 button:disabled{opacity:.4}
 #isi tr[data-id] td:first-child{color:#e5484d;font-weight:bold}
 #isi tr.sudah td:first-child{color:#2fa84f}
+thead th:nth-child(1){width:50%}
+thead th{border-bottom:2px solid #0a66c2}
+td{vertical-align:middle}
+#isi tr[data-id] td{padding:10px 4px}
+#isi tr[data-id] td:first-child{font-size:14px}
+#isi td small{font-size:13px}
+#isi .nama{font-size:13px;line-height:1.35;margin-top:3px}
+#isi tr[data-id] td:nth-child(2){font-size:11px;opacity:.75}
+#isi input.q{font-size:20px;font-weight:bold;height:46px;border:2px solid #0a66c2}
+#isi input.q.gagal{border-color:#d33}
+#isi tr.sudah{background:#2fa84f26}
+body{background:#fff;color:#111}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#aksi{display:flex;gap:8px;margin-top:8px}
+#aksi button{background:#fff;color:#333;border:1px solid #ccc;font-size:11px;padding:8px}
+#aksi svg{display:block;margin:0 auto 3px}
+#aksi #hapus{color:#c0262d}
+#nav #nohal{width:56px;text-align:center;padding:8px 2px;margin:0}
+.lok{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:4px;background:#eef2f7;color:#334;font-size:11px;font-weight:normal}
 </style>
 </head>
 <body>
-<h2>B-Count v2</h2>
+<h2>B-Count v5</h2>
 <div id="pesan"></div>
 
 <div id="login">
@@ -45,7 +64,7 @@ button:disabled{opacity:.4}
 <div id="app" hidden>
   <select id="periode"></select>
   <details>
-    <summary>Periode baru dari Excel</summary>
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg> Periode baru dari Excel</summary>
     <input id="nama" placeholder="Nama periode (opsional)">
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
     <button id="impor">Impor</button>
@@ -57,16 +76,18 @@ button:disabled{opacity:.4}
     <thead><tr><th>Merek / Tipe</th><th>Serial</th><th>Fisik</th><th>Selisih</th></tr></thead>
     <tbody id="isi"></tbody>
   </table>
-  <div id="nav"><button id="sebelum">Sebelumnya</button><span id="hal"></span><button id="berikut">Berikutnya</button></div>
+  <div id="nav"><button id="sebelum">Sebelumnya</button><span><input id="nohal" type="number" min="1" inputmode="numeric" enterkeyhint="go" aria-label="Halaman"> / <span id="hal"></span></span><button id="berikut">Berikutnya</button></div>
   <details>
-    <summary>Barang tidak ada di daftar</summary>
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Barang tidak ada di daftar</summary>
     <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
     <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
     <button id="simpan">Tambahkan</button>
   </details>
-  <button id="unduh">Unduh hasil (Excel)</button>
-  <button id="hapus" style="background:#c0262d">Hapus periode ini</button>
-  <button id="keluar">Keluar</button>
+  <div id="aksi">
+    <button id="unduh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Unduh</button>
+    <button id="hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Hapus periode</button>
+    <button id="keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Keluar</button>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -86,7 +107,7 @@ const kat = b => String(b.kategori || '').replace(/^[^\/]*\/\s*/, '').trim() || 
 const abjad = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'id', {numeric: true, sensitivity: 'base'});
 const urut = (a, b) => (kat(a) === 'Tanpa kategori') - (kat(b) === 'Tanpa kategori') || abjad(kat(a), kat(b))
   || abjad(a.merek, b.merek) || abjad(a.tipe, b.tipe) || abjad(a.serial_number, b.serial_number);
-const mengetik = () => document.activeElement?.classList.contains('q');
+const mengetik = () => !!document.activeElement?.matches('.q,#nohal');
 
 const cek = r => { if (r.error) { info('Gagal: ' + r.error.message); throw r.error; } return r.data; };
 const selisih = b => b.dihitung ? b.qty_fisik - b.qty_sistem : null;
@@ -124,10 +145,11 @@ async function muat() {
 
 function tampil() {
   const q = norm($('cari').value);
-  const list = data.filter(b => norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''}`).includes(q));
+  const list = data.filter(b => norm(`${kat(b)} ${b.merek} ${b.tipe} ${b.serial_number} ${b.nama_barang || ''} ${b.lokasi || ''}`).includes(q));
   const total = Math.max(1, Math.ceil(list.length / PER));
   halaman = Math.min(Math.max(halaman, 0), total - 1);
-  $('hal').textContent = `${halaman + 1} / ${total}`;
+  $('hal').textContent = total;
+  if (document.activeElement !== $('nohal')) $('nohal').value = halaman + 1;
   $('sebelum').disabled = halaman === 0;
   $('berikut').disabled = halaman === total - 1;
   let sebelumnya = null;
@@ -135,7 +157,7 @@ function tampil() {
   $('isi').innerHTML = list.slice(halaman * PER, (halaman + 1) * PER).map(b => {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
     return judul + `<tr data-id="${b.id}" class="${b.dihitung ? 'sudah' : ''}">
-    <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small><div class="nama">${esc(b.nama_barang)}</div></td>
+    <td>${esc(b.merek)}<br><small>${esc(b.tipe)}</small><div class="nama">${esc(b.nama_barang)}</div>${b.lokasi ? `<span class="lok">${esc(b.lokasi)}</span>` : ''}</td>
     <td>${esc(b.serial_number) || '-'}</td>
     <td><input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></td>
     <td>${selisih(b) ?? '-'}</td></tr>`;
@@ -201,6 +223,7 @@ async function impor() {
   const k = re => kolom.find(x => re.test(x.trim()));
   const merek = k(/merek|merk|brand/i), tipe = k(/tipe|type|internal reference/i),
         sn = k(/serial|^sn$|s\/n/i), kategori = k(/categor|kategori/i), qty = k(/qty|quantity|jumlah|stok|stock/i),
+        lok = k(/^location$|lokasi/i),
         nama_brg = k(/^product$|product.*name|nama.*(barang|produk)|description|deskripsi/i);
   if (!merek || !tipe || !sn || !qty) return info('Judul kolom harus: Merek, Tipe, Serial Number, Qty (di baris pertama).');
   const isi = rows.filter(r => String(r[merek] + r[tipe] + r[sn]).trim());
@@ -211,7 +234,7 @@ async function impor() {
   try {
     p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single());
     const baris = isi.map(r => ({periode_id: p.id, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
-      serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true}));
+      serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true}));
     for (let i = 0; i < baris.length; i += 500)
       cek(await db.from('barang').insert(baris.slice(i, i + 500)));
     await muatPeriode(p.id);
@@ -252,7 +275,7 @@ async function hapus() {
 async function unduh() {
   while (menyimpan) await new Promise(r => setTimeout(r, 100));
   await muat();
-  const hasil = data.map(b => ({Kategori: kat(b), Merek: b.merek, Tipe: b.tipe, 'Nama Barang': b.nama_barang || '', 'Serial Number': b.serial_number,
+  const hasil = data.map(b => ({Kategori: kat(b), Merek: b.merek, Tipe: b.tipe, 'Nama Barang': b.nama_barang || '', Lokasi: b.lokasi || '', 'Serial Number': b.serial_number,
     'Qty Sistem': b.qty_sistem, 'Qty Fisik': b.dihitung ? b.qty_fisik : '', Selisih: selisih(b) ?? 'belum dihitung', Petugas: b.petugas || ''}));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hasil), 'Hasil');
@@ -271,6 +294,8 @@ const pindah = n => { halaman += n; tampil(); $('tabel').scrollIntoView(); windo
 $('sebelum').onclick = () => pindah(-1);
 $('berikut').onclick = () => pindah(1);
 $('simpan').onclick = simpan;
+$('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
+$('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
 $('unduh').onclick = unduh;
 $('hapus').onclick = hapus;
