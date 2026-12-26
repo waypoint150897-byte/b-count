@@ -83,11 +83,28 @@ td:nth-child(1) small{font-size:14px;font-weight:700}
 td:nth-child(2){margin-top:2px;font-size:11px}
 td:nth-child(4){margin-top:2px;font-size:11px}
 input.q{height:42px;font-size:20px;border-radius:8px}
+header{padding:4px 14px}
+h1{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--tinta)}
+h1 svg{width:24px;height:24px;color:var(--biru)}
+#menu summary{height:32px}
+#aksi{top:40px}
+#app{display:flex;flex-wrap:wrap}
+#app>*{order:6;width:100%}
+#app>#periode,#app>#kategori{order:1;flex:1 1 calc(50% - 3px);width:auto;appearance:none;-webkit-appearance:none;padding:0 24px 0 30px;background-repeat:no-repeat;background-size:16px,14px;background-position:8px center,right 7px center;text-overflow:ellipsis}
+#app>#periode{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%231456d9%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16v15H4zM4%2011h16M8%203v5M16%203v5%27/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%235b6579%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E")}
+#app>#kategori{order:2;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%231456d9%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%205h18l-7%208v6l-4-2v-4z%27/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%235b6579%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%209l6%206%206-6%27/%3E%3C/svg%3E")}
+#app>#cari{order:3;flex:1 1 0;width:0;padding-left:32px;background:#fff url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%235b6579%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M11%204a7%207%200%201%200%200%2014%207%207%200%200%200%200-14zM16%2016l5%205%27/%3E%3C/svg%3E") 9px center/16px no-repeat}
+#app>#dimpor,#app>#dtambah{order:4;width:40px;padding:0}
+#app>#dtambah{order:5;background:var(--biru);border-color:var(--biru);color:#fff}
+#app>details>summary{list-style:none;display:grid;place-items:center;height:34px;padding:0}
+#app>details>summary::-webkit-details-marker{display:none}
+#app>details[open]{order:6;width:100%;padding:0 10px 8px;background:#fff;color:var(--tinta);border-color:var(--garis)}
+#nav button svg{display:block;margin:auto}
 </style>
 </head>
 <body>
 <header>
-<h1>B-Count <small style="font-size:12px;color:var(--abu)">v9</small></h1>
+<h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6v17h12V4h-3M9 3h6v3H9zM8.5 13.5l2.5 2.5 4.5-5"/></svg>B-Count</h1>
 <details id="menu">
 <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
   <div id="aksi">
@@ -108,26 +125,26 @@ input.q{height:42px;font-size:20px;border-radius:8px}
 
 <div id="app" hidden>
   <select id="periode" aria-label="Periode"></select>
-  <details>
-    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg> Periode baru dari Excel</summary>
+  <details id="dimpor">
+    <summary><span aria-label="Periode baru dari Excel" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg></span></summary>
     <input id="nama" placeholder="Nama periode (opsional)">
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
     <button id="impor">Impor</button>
   </details>
   <select id="kategori" aria-label="Kategori"></select>
   <input id="cari" type="search" placeholder="Cari merek, tipe, atau serial number">
+  <details id="dtambah">
+    <summary><span aria-label="Barang tidak ada di daftar" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+    <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
+    <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
+    <button id="simpan">Tambahkan</button>
+  </details>
   <div id="ringkas"></div>
   <table id="tabel">
     <thead><tr><th>Merek / Tipe</th><th>Serial</th><th>Fisik</th><th>Selisih</th></tr></thead>
     <tbody id="isi"></tbody>
   </table>
-  <div id="nav"><button id="sebelum">Sebelumnya</button><span><input id="nohal" type="number" min="1" inputmode="numeric" enterkeyhint="go" aria-label="Halaman"> / <span id="hal"></span></span><button id="berikut">Berikutnya</button></div>
-  <details>
-    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Barang tidak ada di daftar</summary>
-    <input id="sn" placeholder="Serial number / tipe" autocapitalize="characters" autocorrect="off">
-    <input id="qty" type="number" min="0" inputmode="numeric" placeholder="Qty fisik">
-    <button id="simpan">Tambahkan</button>
-  </details>
+  <div id="nav"><button id="sebelum" aria-label="Sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span><input id="nohal" type="number" min="1" inputmode="numeric" enterkeyhint="go" aria-label="Halaman"> / <span id="hal"></span></span><button id="berikut" aria-label="Berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
 </div>
 </main>
 
