@@ -209,15 +209,13 @@ td.atas .nama{margin:0 0 2px;font-size:12px;line-height:1.3}
 td.atas b{margin:1px 0 3px;font-size:16px}
 td.bawah{padding-top:5px}
 input.q{width:54px;height:34px;font-size:17px}
-header .toko{display:flex;align-items:center;margin:0;font-size:13px;font-weight:600;white-space:nowrap}
-header .toko input{width:11ch;min-width:0;height:24px;margin:0;padding:0 2px;border:0;border-bottom:1px dashed #ffffff99;border-radius:0;background:transparent;color:inherit;font:inherit;font-size:16px;text-align:center}
-header .toko input::placeholder{color:#ffffff99}
+header .toko{margin:0;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
 <header>
 <span class="cincin"><img class="logo" src="icon-maskable-v2.png" alt="Logo B-Count"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" stroke="#ffffff40"/><circle id="busur" cx="32" cy="32" r="29" stroke="#34e0ff" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 32 32)" opacity="0"/><path d="M32 2v9" stroke="#34e0ff"/></svg></span>
-<div class="judul"><h1>B-Count</h1><label class="toko">Blibli Elektronik (<input id="cabang" placeholder="cabang" maxlength="30" autocomplete="off" aria-label="Nama cabang">)</label><p>Dibuat oleh: Reza Gustina</p><p id="sapa"></p></div>
+<div class="judul"><h1>B-Count</h1><p class="toko" id="toko">Blibli Elektronik</p><p>Dibuat oleh: Reza Gustina</p><p id="sapa"></p></div>
 <details id="menu">
 <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
   <div id="aksi">
@@ -237,6 +235,7 @@ header .toko input::placeholder{color:#ffffff99}
 <div id="login">
   <input id="email" type="email" placeholder="Email" autocomplete="username">
   <input id="sandi" type="password" placeholder="Password" autocomplete="current-password">
+  <input id="cabang" placeholder="Cabang (boleh kosong), mis. Indihiang" maxlength="30" autocomplete="off" aria-label="Nama cabang">
   <p id="salah" role="alert" hidden></p>
   <button id="masuk">Masuk</button>
 </div>
@@ -312,6 +311,15 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const norm = s => String(s ?? '').trim().toUpperCase();
 let data = [], user = '', versi = 0, menyimpan = 0, tampilId = '', halaman = 0;
 const PER = 20;
+// rapikan huruf rusak (UTF-8 yang terbaca sebagai Windows-1252), mis. "â€“" menjadi "–"
+const CP1252 = new TextDecoder('windows-1252').decode(Uint8Array.from({length: 128}, (_, i) => i + 128));
+const rusak = /[\u00c2-\u00f4][^\x00-\x7f]{1,3}/g;
+const bersih = s => String(s).replace(rusak, m => {
+  const n = [...m].map(c => CP1252.indexOf(c));
+  if (n.includes(-1)) return m;
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(Uint8Array.from(n, i => i + 128)); } catch { return m; }
+});
+const rapi = b => { for (const k in b) if (typeof b[k] === 'string') b[k] = bersih(b[k]); return b; };
 const kat = b => String(b.kategori || '').replace(/^[^\/]*\/\s*/, '').trim() || 'Tanpa kategori';
 const abjad = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'id', {numeric: true, sensitivity: 'base'});
 const urut = (a, b) => (kat(a) === 'Tanpa kategori') - (kat(b) === 'Tanpa kategori') || abjad(kat(a), kat(b))
@@ -396,7 +404,7 @@ async function muat() {
   if (id !== $('periode').value) return;
   if (id === tampilId && (v !== versi || menyimpan || mengetik())) return;
   if (id !== tampilId) { halaman = 0; tahan.clear(); }
-  tampilId = id; data = semua.sort(urut); tampil();
+  tampilId = id; data = semua.map(rapi).sort(urut); tampil();
 }
 
 function tampil() {
@@ -735,7 +743,9 @@ $('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
 $('unduh').onclick = unduh;
 try { $('cabang').value = localStorage.getItem('bcount-cabang') || ''; } catch {}
-$('cabang').oninput = e => { try { localStorage.setItem('bcount-cabang', e.target.value); } catch {} };
+const namaToko = () => { const c = $('cabang').value.trim(); $('toko').textContent = 'Blibli Elektronik' + (c ? ' (' + c + ')' : ''); };
+namaToko();
+$('cabang').oninput = e => { try { localStorage.setItem('bcount-cabang', e.target.value); } catch {} namaToko(); };
 $('hapus').onclick = hapus;
 $('isi').addEventListener('focusin', e => { if (e.target.matches('.q')) { sentuh = e.target.closest('tr').dataset.id; ringkas(); } });
 $('isi').addEventListener('focusout', () => setTimeout(lapor, 100));
