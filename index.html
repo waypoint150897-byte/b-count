@@ -270,8 +270,11 @@ input.q{width:54px;height:34px;font-size:17px}
 <button type="button" id="unduh2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Unduh</button>
 </nav>
 <dialog id="pasang"><h2>Pasang aplikasi</h2>
-<h3>iPhone / iPad (Safari)</h3><ol><li>Buka halaman B-Count di Safari.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>
-<h3>Android (Chrome)</h3><ol><li>Buka halaman B-Count di Chrome.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.</li><li>Ketuk <b>Instal</b>.</li></ol>
+<button type="button" id="instal" hidden style="width:100%;margin:8px 0;padding:12px;border:0;border-radius:10px;background:#0b57cf;color:#fff;font-weight:600">Instal sekarang</button>
+<div id="caraIos"><h3>iPhone / iPad (Safari)</h3><ol><li>Buka halaman B-Count di Safari.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>
+</div>
+<div id="caraAndroid"><h3>Android (Chrome)</h3><ol><li>Buka halaman B-Count di Chrome.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.</li><li>Ketuk <b>Instal</b>.</li></ol>
+</div>
 <p>Setelah terpasang, buka dari ikon B-Count. Masuk lagi bila diminta. Internet tetap diperlukan.</p><form method="dialog"><button>Tutup</button></form></dialog>
 <dialog id="cara"><h2>Cara pakai B-Count</h2><ol>
 <li><b>Masuk</b> dengan email dan password.</li>
@@ -748,6 +751,24 @@ addEventListener('scroll', () => {
   }
 }, {passive: true});
 mulai();
+</script>
+<script>
+(() => {
+  const id = x => document.getElementById(x), ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) id('caraAndroid').hidden = true;
+  else if (/Android/.test(ua)) id('caraIos').hidden = true;
+  let tawaran = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; id('instal').hidden = false; });
+  id('instal').onclick = async () => {
+    if (!tawaran) return;
+    id('pasang').close();
+    tawaran.prompt();
+    await tawaran.userChoice;
+    tawaran = null; id('instal').hidden = true;
+  };
+  addEventListener('appinstalled', () => { id('instal').hidden = true; });
+})();
 </script>
 </body>
 </html>
