@@ -684,9 +684,11 @@ function pilihUnduh(wb, nama, toko) {
   const jenis = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   const file = new File([XLSX.write(wb, {bookType: 'xlsx', type: 'array'})], nama, {type: jenis});
   const d = document.createElement('dialog');
-  d.style.cssText = 'width:min(320px,90vw);border:1px solid var(--garis);border-radius:14px;padding:14px';
-  d.innerHTML = '<b>Hasil stock opname</b><button type="button">Unduh ke HP</button><button type="button">Kirim via WhatsApp</button><button type="button">Batal</button>';
-  const [unduhHp, kirim, batal] = d.querySelectorAll('button');
+  d.style.cssText = 'width:min(300px,90vw);margin:auto;border:1px solid var(--garis);border-radius:16px;padding:0';
+  d.innerHTML = '<div style="display:flex;gap:12px;padding:16px">'
+    + '<button type="button" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:0;padding:16px 8px"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke="#12804a"><path d="M3 21l1.700-5A9 9 0 1 1 8 19.300z"/><path d="M9 8c-1 3 3 8 7 7l.500-1.800-2.300-1-1 1c-1.300-.500-2.300-1.600-2.800-2.800l1-1-1-2.300z"/></svg>WhatsApp</button>'
+    + '<button type="button" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:0;padding:16px 8px"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke="#1456d9"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Unduh</button></div>';
+  const [kirim, unduhHp] = d.querySelectorAll('button');
   unduhHp.onclick = () => { XLSX.writeFile(wb, nama); d.close(); };
   kirim.onclick = async () => {
     d.close();
@@ -698,10 +700,10 @@ function pilihUnduh(wb, nama, toko) {
     try {
       await navigator.share({files: [file], title: 'Stock opname ' + toko});
     } catch (e) {
-      if (e.name !== 'AbortError') alert('Gagal membuka menu kirim. Pilih "Unduh ke HP", lalu lampirkan di WhatsApp.');
+      if (e.name !== 'AbortError') alert('Gagal membuka menu kirim. Pilih "Unduh", lalu lampirkan di WhatsApp.');
     }
   };
-  batal.onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); }; // ketuk di luar kotak untuk menutup
   d.onclose = () => d.remove();
   document.body.append(d);
   d.showModal();
