@@ -666,17 +666,48 @@ async function hapus() {
 }
 
 async function unduh() {
+  document.activeElement?.blur(); // qty yang masih diketik ikut disimpan
+  await new Promise(r => setTimeout(r, 50));
   while (menyimpan) await new Promise(r => setTimeout(r, 100));
   await muat();
-  const hasil = data.map(b => ({Kategori: kat(b), Merek: b.merek, Tipe: b.tipe, 'Nama Barang': b.nama_barang || '', Lokasi: b.lokasi || '', 'Serial Number': b.serial_number,
+  if (!data.length) return info('Belum ada data untuk diunduh.');
+  pilihKategori();
+}
+
+// Kotak pilihan kategori yang akan diunduh
+function pilihKategori() {
+  const daftar = [...new Set(data.map(kat))]; // data sudah urut per kategori
+  const pilihan = [['', 'Semua kategori', data], ...daftar.map(k => [k, k, data.filter(b => kat(b) === k)])];
+  const d = document.createElement('dialog');
+  d.style.cssText = 'width:min(320px,90vw);max-height:75vh;margin:auto;border:1px solid var(--garis);border-radius:16px;padding:12px;overflow:auto';
+  d.innerHTML = '<b style="display:block;margin:4px 4px 10px">Unduh kategori</b>' + pilihan.map(([, label, isi], i) =>
+    `<button type="button" data-i="${i}" style="display:flex;justify-content:space-between;gap:12px;width:100%;margin:0 0 8px;padding:12px;text-align:left"><span>${esc(label)}</span><span>${isi.filter(b => b.dihitung).length}/${isi.length}</span></button>`).join('');
+  d.onclick = e => {
+    if (e.target === d) return d.close(); // ketuk di luar kotak untuk menutup
+    const t = e.target.closest('button');
+    if (!t) return;
+    const [k, label, isi] = pilihan[t.dataset.i];
+    const belum = isi.filter(b => !b.dihitung).length;
+    if (belum && !confirm(`${belum} barang di ${label} belum dihitung. Tetap unduh?`)) return;
+    d.close();
+    buatExcel(k, isi);
+  };
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+}
+
+function buatExcel(kategori, isi) {
+  const hasil = isi.map(b => ({Kategori: kat(b), Merek: b.merek, Tipe: b.tipe, 'Nama Barang': b.nama_barang || '', Lokasi: b.lokasi || '', 'Serial Number': b.serial_number,
     'Qty Sistem': b.qty_sistem, 'Qty Fisik': b.dihitung ? b.qty_fisik : '', Selisih: selisih(b) ?? 'belum dihitung', Petugas: b.petugas || ''}));
   const wb = XLSX.utils.book_new();
   const cabang = $('cabang').value.trim();
-  const toko = ('Blibli Elektronik ' + cabang).trim();
+  const toko = ('Blibli Elektronik ' + cabang).trim() + (kategori ? ' - ' + kategori : '');
   const lembar = XLSX.utils.aoa_to_sheet([[toko], []]);
   XLSX.utils.sheet_add_json(lembar, hasil, {origin: 'A3'});
   XLSX.utils.book_append_sheet(wb, lembar, 'Hasil');
-  pilihUnduh(wb, 'hasil-stock-opname' + (cabang ? '-' + cabang.replace(/[^\p{L}\p{N}]+/gu, '-') : '') + '.xlsx', toko);
+  const aman = t => t.replace(/[^\p{L}\p{N}]+/gu, '-');
+  pilihUnduh(wb, 'hasil-stock-opname' + [cabang, kategori].filter(Boolean).map(t => '-' + aman(t)).join('') + '.xlsx', toko);
 }
 
 // Kotak pilihan: simpan ke HP, atau bagikan lewat menu HP (pilih WhatsApp)
