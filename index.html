@@ -220,6 +220,20 @@ body:has(#login:not([hidden])) header{display:none}
 #login input{height:50px;margin:6px 0;padding:0 18px;border-radius:25px;border:2px solid transparent;background:#eaf1fc}
 #login input:focus{background:#fff;border-color:var(--biru);outline:none}
 #login button{height:52px;margin-top:12px;border:0;border-radius:26px;background:linear-gradient(180deg,#1f6cf0,#0b48bd);box-shadow:0 6px 14px #1456d955}
+/* SO Display */
+#app>#mode{order:3;display:flex;flex-direction:column;gap:6px}
+.baris{display:flex;gap:6px;flex-wrap:wrap}
+.baris button{flex:1;width:auto;margin:0;padding:8px 6px;font-size:13px;border-radius:10px;background:#fff;color:var(--tinta);border-color:var(--garis)}
+.baris button.aktif{background:var(--tinta);border-color:var(--tinta);color:#fff}
+#cetak{margin:0;padding:10px;font-size:14px}
+.harga{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0;font-size:18px;font-weight:800}
+.harga small{font-size:11px;font-weight:700;color:var(--abu)}
+.cekharga{display:flex;gap:8px;margin-top:8px}
+.cekharga button{margin:0;padding:10px 4px;font-size:14px;background:#fff;color:var(--tinta);border:2px solid #b9c2d3}
+.cekharga button[data-c=sesuai][aria-pressed=true]{background:var(--hijau);border-color:var(--hijau);color:#fff}
+.cekharga button[data-c=beda][aria-pressed=true]{background:#a15c00;border-color:#a15c00;color:#fff}
+.gabung{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.gabung input{width:20px;height:20px;margin:0;flex:none}
 </style>
 </head>
 <body>
@@ -262,12 +276,14 @@ body:has(#login:not([hidden])) header{display:none}
 <div class="panel">
     <input id="nama" placeholder="Nama periode (opsional)">
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
+    <label class="gabung"><input id="gabung" type="checkbox">Tambahkan ke periode yang sedang dibuka</label>
     <button id="impor">Impor</button>
 
 </div>
   </details>
   <select id="kategori" aria-label="Kategori"></select>
-  <select id="saring" aria-label="Saring"><option value="">Semua</option><option value="belum">Belum dihitung</option><option value="selisih">Ada selisih</option></select>
+  <select id="saring" aria-label="Saring"><option value="">Semua</option><option value="belum">Belum dihitung</option><option value="selisih">Ada selisih</option><option value="harga">Belum cek harga</option><option value="beda">Harga beda</option></select>
+  <div id="mode" hidden></div>
   <div id="chip"></div>
   <div id="ringkas"></div>
   <div id="halbar"></div>
@@ -294,6 +310,7 @@ body:has(#login:not([hidden])) header{display:none}
 <dialog id="cara"><h2>Cara pakai B-Count</h2><ol>
 <li><b>Masuk</b> dengan email dan password.</li>
 <li><b>Buat periode:</b> ketuk ikon unggah, isi nama (boleh kosong), pilih file Excel, lalu <b>Impor</b>. Judul kolom di baris pertama: Merek, Tipe (atau Internal Reference), Serial Number, Qty. Yang dibaca sheet terakhir.</li>
+<li><b>SO Display:</b> Excel yang punya kolom Update Harga. Centang "Tambahkan ke periode yang sedang dibuka" bila periodenya sama dengan SO biasa. Cocokkan label di rak, lalu pilih <b>Harga sesuai</b> atau <b>Harga beda</b>. Unduh daftar cetak ulang lewat tombolnya.</li>
 <li><b>Pilih periode</b> dan kategori, atau cari merek, tipe, atau serial number.</li>
 <li><b>Isi qty fisik</b> di kotak tiap barang, lalu ketuk selesai. Tunggu pesan "Tersimpan". Kotak merah berarti belum tersimpan.</li>
 <li><b>Saring:</b> ketuk Belum atau Selisih di menu bawah untuk cek ulang.</li>
@@ -322,7 +339,7 @@ if (sukses) jedaPesan = setTimeout(() => el.textContent = '', 1000);
 };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s ?? '').trim().toUpperCase();
-let data = [], user = '', versi = 0, menyimpan = 0, tampilId = '', halaman = 0;
+let semuaData = [], mode = 'biasa', data = [], user = '', versi = 0, menyimpan = 0, tampilId = '', halaman = 0;
 const PER = 20;
 // rapikan huruf rusak (UTF-8 yang terbaca sebagai Windows-1252), mis. "â€“" menjadi "–"
 const CP1252 = new TextDecoder('windows-1252').decode(Uint8Array.from({length: 128}, (_, i) => i + 128));
@@ -338,9 +355,26 @@ const abjad = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'id', {nu
 const urut = (a, b) => (kat(a) === 'Tanpa kategori') - (kat(b) === 'Tanpa kategori') || abjad(kat(a), kat(b))
   || abjad(a.merek, b.merek) || abjad(a.tipe, b.tipe) || abjad(a.serial_number, b.serial_number);
 const tahan = new Set(); // baris yang baru diisi tetap tampil
+const jenis = b => b.jenis || 'biasa';
+const belumHarga = b => jenis(b) === 'display' && b.harga != null && !b.cek_harga;
+const beres = b => b.dihitung && !belumHarga(b);
+const rupiah = n => n == null ? 'Harga belum ada' : 'Rp' + Number(n).toLocaleString('id-ID');
+function pilahMode() {
+  if (!semuaData.some(b => jenis(b) === mode)) mode = semuaData.some(b => jenis(b) === 'biasa') ? 'biasa' : 'display';
+  data = semuaData.filter(b => jenis(b) === mode);
+}
+function gantiMode(m) {
+  document.activeElement?.blur();
+  mode = m; tahan.clear(); halaman = 0;
+  $('kategori').value = ''; $('saring').value = '';
+  pilahMode(); tampil();
+}
 const cocok = b => {
   const f = $('saring').value;
-  return !f || tahan.has(String(b.id)) || (f === 'belum' ? !b.dihitung : b.dihitung && selisih(b) !== 0);
+  if (!f || tahan.has(String(b.id))) return true;
+  if (f === 'harga') return belumHarga(b);
+  if (f === 'beda') return b.cek_harga === 'beda';
+  return f === 'belum' ? !b.dihitung : b.dihitung && selisih(b) !== 0;
 };
 const tersaring = () => {
   const q = norm($('cari').value), k = $('kategori').value;
@@ -405,7 +439,7 @@ async function segarkan() {
 
 async function muat() {
   const id = $('periode').value, v = versi;
-  if (!id) { data = []; return tampil(); }
+  if (!id) { semuaData = []; pilahMode(); return tampil(); }
   const semua = [];
   for (let i = 0; ; i += 1000) {
     const d = cek(await db.from('barang').select('*').eq('periode_id', id)
@@ -416,8 +450,70 @@ async function muat() {
   // jangan timpa isian yang sedang diketik atau baru disimpan
   if (id !== $('periode').value) return;
   if (id === tampilId && (v !== versi || menyimpan || mengetik())) return;
-  if (id !== tampilId) { halaman = 0; tahan.clear(); }
-  tampilId = id; data = semua.map(rapi).sort(urut); tampil();
+  if (id !== tampilId) { halaman = 0; tahan.clear(); mode = 'biasa'; $('saring').value = ''; }
+  tampilId = id; semuaData = semua.map(rapi).sort(urut); pilahMode(); tampil();
+}
+
+function kotakHarga(b) {
+  const tombol = (c, t) => `<button type="button" data-c="${c}" aria-pressed="${b.cek_harga === c}"${b.harga == null ? ' disabled' : ''}>${t}</button>`;
+  return `<td class="cek"><div class="harga">${rupiah(b.harga)}<small>${ketHarga(b)}</small></div><div class="cekharga">${tombol('sesuai', 'Harga sesuai')}${tombol('beda', 'Harga beda')}</div></td>`;
+}
+const ketHarga = b => b.cek_harga === 'beda' ? 'Perlu cetak ulang' : b.cek_harga === 'sesuai' ? 'Sudah diperiksa' : b.harga == null ? '' : 'Belum diperiksa';
+function segarkanHarga(b) {
+  const baris = $('isi').querySelector(`tr[data-id="${b.id}"]`);
+  if (!baris?.querySelector('.cek')) return;
+  baris.querySelector('.harga small').textContent = ketHarga(b);
+  baris.querySelectorAll('[data-c]').forEach(t => t.setAttribute('aria-pressed', b.cek_harga === t.dataset.c));
+}
+async function isiHarga(t) {
+  const b = data.find(x => String(x.id) === t.closest('tr').dataset.id);
+  if (!b) return;
+  const nilai = b.cek_harga === t.dataset.c ? null : t.dataset.c; // ketuk lagi = batal
+  versi++; menyimpan++;
+  try {
+    cek(await db.from('barang').update({cek_harga: nilai}).eq('id', b.id).select().single());
+    b.cek_harga = nilai;
+    if ($('saring').value) tahan.add(String(b.id));
+    segarkanHarga(b); ringkas();
+    info(`Tersimpan: ${b.tipe} ${nilai ? 'harga ' + nilai : 'belum diperiksa'}`);
+  } catch (e) {
+    info('BELUM tersimpan: cek harga ' + b.tipe + '. Ketuk lagi.');
+  } finally {
+    versi++; menyimpan--;
+  }
+}
+function pilihanMode() {
+  const el = $('mode'), ada = semuaData.some(b => jenis(b) === 'display');
+  el.hidden = !ada;
+  if (!ada) { el.innerHTML = ''; return; }
+  const dua = semuaData.some(b => jenis(b) === 'biasa'), f = $('saring').value;
+  const tombol = (attr, aktif, teks) => `<button type="button" ${attr} class="${aktif ? 'aktif' : ''}">${teks}</button>`;
+  let h = dua ? `<div class="baris">${tombol('data-m="biasa"', mode === 'biasa', 'SO Biasa')}${tombol('data-m="display"', mode === 'display', 'SO Display')}</div>` : '';
+  if (mode === 'display') {
+    const belum = data.filter(belumHarga).length, beda = data.filter(b => b.cek_harga === 'beda').length;
+    h += `<div class="baris">${tombol('data-f=""', !f, 'Semua')}${tombol('data-f="harga"', f === 'harga', `Belum cek harga (${belum})`)}${tombol('data-f="beda"', f === 'beda', `Harga beda (${beda})`)}</div>`
+      + `<button type="button" id="cetak">Unduh cetak ulang label (${beda})</button>`;
+  }
+  el.innerHTML = h;
+}
+async function unduhCetak() {
+  while (menyimpan) await new Promise(r => setTimeout(r, 100));
+  await muat();
+  const beda = data.filter(b => jenis(b) === 'display' && b.cek_harga === 'beda');
+  if (!beda.length) return info('Belum ada barang dengan harga beda.');
+  const belum = data.filter(belumHarga).length;
+  if (belum && !confirm(`${belum} baris belum diperiksa harganya. Tetap unduh?`)) return;
+  const grup = new Map();
+  beda.forEach(b => {
+    const kunci = b.tipe + '|' + b.harga;
+    const g = grup.get(kunci) || {'Kode Barang': b.tipe, 'Nama Barang': b.nama_barang || '', Merek: b.merek, 'Harga Sistem': b.harga, 'Jumlah Label': 0, 'Serial Number': '', Kategori: kat(b), Lokasi: b.lokasi || ''};
+    g['Jumlah Label']++;
+    if (b.serial_number) g['Serial Number'] += (g['Serial Number'] ? ', ' : '') + b.serial_number;
+    grup.set(kunci, g);
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([...grup.values()]), 'Cetak Ulang');
+  pilihUnduh(wb, 'cetak-ulang-label-harga.xlsx', 'Blibli Elektronik');
 }
 
 function tampil() {
@@ -435,7 +531,7 @@ function tampil() {
     const judul = kat(b) === sebelumnya ? '' : `<tr class="kat"><th colspan="4">${esc(sebelumnya = kat(b))}</th></tr>`;
     return judul + `<tr data-id="${b.id}" class="${b.dihitung ? (selisih(b) ? 'sudah beda' : 'sudah') : ''}">
     <td class="atas"><span class="merek">${esc(b.merek)}</span><span class="st">${status(b)}</span><b>${esc(b.tipe) || '-'}</b>${b.nama_barang ? `<div class="nama">${esc(b.nama_barang)}</div>` : ''}<div class="pegang" hidden></div></td>
-    <td class="bawah"><span class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</span><label>Fisik<input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></label></td></tr>`;
+    <td class="bawah"><span class="sn">SN ${esc(b.serial_number) || '-'}${b.lokasi ? ' · ' + esc(b.lokasi) : ''}</span><label>Fisik<input class="q" type="number" min="0" inputmode="numeric" enterkeyhint="done" value="${b.dihitung ? b.qty_fisik : ''}"></label></td>${mode === 'display' ? kotakHarga(b) : ''}</tr>`;
   }).join('');
   tandai();
   lapor();
@@ -508,7 +604,7 @@ function ringkas() {
   isiKategori();
   const list = tersaring();
   const pilih = $('kategori').value, lingkup = pilih ? data.filter(b => kat(b) === pilih) : data;
-  const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(b => b.dihitung)}));
+  const semuaHal = Array.from({length: Math.ceil(list.length / PER)}, (_, i) => ({h: i + 1, beres: list.slice(i * PER, (i + 1) * PER).every(beres)}));
   const sudah = lingkup.filter(b => b.dihitung).length;
 const lain = hadir(), di = lain[halaman + 1] || [];
   $('ringkas').innerHTML = `` +
@@ -527,6 +623,7 @@ lapor();
 }
 
 function gayaBaru() {
+  pilihanMode();
   const el = $('chip'), geser = el.scrollLeft, k = $('kategori').value;
   el.innerHTML = [...$('kategori').options].map(o => `<button type="button" data-k="${esc(o.value)}" class="${o.value === k ? 'aktif' : ''}">${esc(o.value || 'Semua')}</button>`).join('');
   el.scrollLeft = geser;
@@ -555,7 +652,7 @@ $('bawah').onclick = e => {
 
 function terima(baru) {
   if (String(baru.periode_id) !== tampilId) return;
-  const b = data.find(x => String(x.id) === String(baru.id));
+  const b = semuaData.find(x => String(x.id) === String(baru.id));
   if (!b) return;
   const lama = b.dihitung ? String(b.qty_fisik) : '';
   Object.assign(b, baru);
@@ -570,6 +667,7 @@ function terima(baru) {
     baris.classList.toggle('sudah', !!b.dihitung);
     baris.classList.toggle('beda', !!b.dihitung && selisih(b) !== 0);
   }
+  segarkanHarga(b);
   ringkas();
 }
 
@@ -617,6 +715,11 @@ async function impor() {
         sn = k(/serial|^sn$|s\/n/i), kategori = k(/categor|kategori/i), qty = k(/qty|quantity|jumlah|stok|stock/i),
         lok = k(/^location$|lokasi/i),
         nama_brg = k(/^product$|product.*name|nama.*(barang|produk)|description|deskripsi/i);
+  const hrg = k(/update\s*harga/i); // penanda SO Display, walau isinya kosong
+  const jns = hrg ? 'display' : 'biasa';
+  const angka = v => typeof v === 'number' ? Math.round(v) : /^\s*(rp\.?\s*)?\d[\d.]*\s*$/i.test(v) ? Number(String(v).replace(/^\s*rp\.?/i, '').replace(/\D/g, '')) : null;
+  const gabung = $('gabung').checked, tujuan = $('periode').value;
+  if (gabung && !tujuan) return info('Impor gagal: belum ada periode yang dibuka.');
   if (!merek || !tipe || !sn || !qty) return info('Judul kolom harus: Merek, Tipe, Serial Number, Qty (di baris pertama).');
   const isi = rows.filter(r => String(r[merek] + r[tipe] + r[sn]).trim());
   const salah = isi.filter(r => String(r[qty]).trim() === '' || !Number.isInteger(Number(r[qty])));
@@ -624,16 +727,26 @@ async function impor() {
   info('Mengimpor...');
   $('impor').disabled = true;
   let p;
+  const masuk = []; // id baris yang sudah masuk, untuk dibatalkan bila gagal
   try {
-    p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single());
-    const baris = isi.map(r => ({periode_id: p.id, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
-      serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true}));
+    if (gabung) {
+      const ada = cek(await db.from('barang').select('id').eq('periode_id', tujuan).eq('jenis', jns).limit(1));
+      if (ada.length) return info(`Impor gagal: periode ini sudah berisi SO ${jns === 'display' ? 'Display' : 'Biasa'}.`);
+    }
+    const pid = gabung ? tujuan : (p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single())).id;
+    const baris = isi.map(r => ({periode_id: pid, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
+      serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true, ...(hrg ? {jenis: 'display', harga: angka(r[hrg])} : {})}));
     for (let i = 0; i < baris.length; i += 500)
-      cek(await db.from('barang').insert(baris.slice(i, i + 500)));
-    await muatPeriode(p.id);
-    info(`${baris.length} baris diimpor dari sheet ${wb.SheetNames.at(-1)}.` +
+      masuk.push(...cek(await db.from('barang').insert(baris.slice(i, i + 500)).select('id')).map(x => x.id));
+    await muatPeriode(pid);
+    mode = jns; $('saring').value = ''; $('kategori').value = ''; halaman = 0; pilahMode(); tampil();
+    $('file').value = ''; $('gabung').checked = false;
+    const tanpa = hrg ? baris.filter(b => b.harga == null).length : 0;
+    info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${wb.SheetNames.at(-1)}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
       (nama_brg ? '' : ' Kolom nama barang tidak ditemukan. Judul kolom yang ada: ' + kolom.join(', ')));
   } catch (e) {
+    for (let i = 0; i < masuk.length; i += 200)
+      await db.from('barang').delete().in('id', masuk.slice(i, i + 200));
     if (p) {
       await db.from('barang').delete().eq('periode_id', p.id);
       await db.from('periode').delete().eq('id', p.id);
@@ -648,13 +761,13 @@ async function hapus() {
   const id = $('periode').value;
   if (!id) return info('Tidak ada periode untuk dihapus.');
   const nama = $('periode').selectedOptions[0].textContent;
-  const jawab = prompt(`Hapus periode "${nama}" beserta semua hitungannya, untuk semua HP? Tidak bisa dibatalkan.\n\nKetik HAPUS untuk lanjut.`);
+  const jawab = prompt(`Hapus periode "${nama}" beserta semua hitungannya (SO Biasa dan SO Display), untuk semua HP? Tidak bisa dibatalkan.\n\nKetik HAPUS untuk lanjut.`);
   if (norm(jawab) !== 'HAPUS') return info('Batal, tidak ada yang dihapus.');
   $('hapus').disabled = true;
   try {
     while (menyimpan) await new Promise(r => setTimeout(r, 100));
     const barang = cek(await db.from('barang').delete().eq('periode_id', id).select('id'));
-    if (data.length && !barang.length) return info('Gagal: database menolak penghapusan.');
+    if (semuaData.length && !barang.length) return info('Gagal: database menolak penghapusan.');
     const p = cek(await db.from('periode').delete().eq('id', id).select('id'));
     if (!p.length) return info('Gagal: periode tidak bisa dihapus.');
     $('cari').value = '';
@@ -699,7 +812,7 @@ function pilihKategori() {
 
 function buatExcel(kategori, isi) {
   const hasil = isi.map(b => ({Kategori: kat(b), Merek: b.merek, Tipe: b.tipe, 'Nama Barang': b.nama_barang || '', Lokasi: b.lokasi || '', 'Serial Number': b.serial_number,
-    'Qty Sistem': b.qty_sistem, 'Qty Fisik': b.dihitung ? b.qty_fisik : '', Selisih: selisih(b) ?? 'belum dihitung', Petugas: b.petugas || ''}));
+    'Qty Sistem': b.qty_sistem, 'Qty Fisik': b.dihitung ? b.qty_fisik : '', Selisih: selisih(b) ?? 'belum dihitung', Petugas: b.petugas || '', ...(jenis(b) === 'display' ? {'Harga Sistem': b.harga ?? '', 'Cek Harga': b.cek_harga || 'belum diperiksa'} : {})}));
   const wb = XLSX.utils.book_new();
   const cabang = $('cabang').value.trim();
   const toko = ('Blibli Elektronik ' + cabang).trim() + (kategori ? ' - ' + kategori : '');
@@ -707,7 +820,7 @@ function buatExcel(kategori, isi) {
   XLSX.utils.sheet_add_json(lembar, hasil, {origin: 'A3'});
   XLSX.utils.book_append_sheet(wb, lembar, 'Hasil');
   const aman = t => t.replace(/[^\p{L}\p{N}]+/gu, '-');
-  pilihUnduh(wb, 'hasil-stock-opname' + [cabang, kategori].filter(Boolean).map(t => '-' + aman(t)).join('') + '.xlsx', toko);
+  pilihUnduh(wb, (mode === 'display' ? 'hasil-so-display' : 'hasil-stock-opname') + [cabang, kategori].filter(Boolean).map(t => '-' + aman(t)).join('') + '.xlsx', toko);
 }
 
 // Kotak pilihan: simpan ke HP, atau bagikan lewat menu HP (pilih WhatsApp)
@@ -815,6 +928,14 @@ $('angka').addEventListener('transitionend', () => {
 $('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
 $('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
+$('mode').onclick = e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.id === 'cetak') return unduhCetak();
+  if (t.dataset.m) return gantiMode(t.dataset.m);
+  $('saring').value = t.dataset.f; tahan.clear(); halaman = 0; tampil();
+};
+$('isi').addEventListener('click', e => { const t = e.target.closest('[data-c]'); if (t) isiHarga(t); });
 $('unduh').onclick = unduh;
 try { $('cabang').value = localStorage.getItem('bcount-cabang') || ''; } catch {}
 const namaToko = () => { const c = $('cabang').value.trim(); $('toko').textContent = 'Blibli Elektronik' + (c ? ' (' + c + ')' : ''); };
