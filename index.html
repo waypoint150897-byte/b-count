@@ -276,6 +276,7 @@ body:has(#login:not([hidden])) header{display:none}
 <div class="panel">
     <input id="nama" placeholder="Nama periode (opsional)">
     <input id="file" type="file" accept=".xlsx,.xls,.csv">
+    <select id="sheet" aria-label="Pilih sheet" hidden></select>
     <label class="gabung"><input id="gabung" type="checkbox">Tambahkan ke periode yang sedang dibuka</label>
     <button id="impor">Impor</button>
 
@@ -309,7 +310,7 @@ body:has(#login:not([hidden])) header{display:none}
 <p>Setelah terpasang, buka dari ikon B-Count. Masuk lagi bila diminta. Internet tetap diperlukan.</p><form method="dialog"><button>Tutup</button></form></dialog>
 <dialog id="cara"><h2>Cara pakai B-Count</h2><ol>
 <li><b>Masuk</b> dengan email dan password.</li>
-<li><b>Buat periode:</b> ketuk ikon unggah, isi nama (boleh kosong), pilih file Excel, lalu <b>Impor</b>. Judul kolom di baris pertama: Merek, Tipe (atau Internal Reference), Serial Number, Qty. Yang dibaca sheet terakhir.</li>
+<li><b>Buat periode:</b> ketuk ikon unggah, isi nama (boleh kosong), pilih file Excel, lalu <b>Impor</b>. Judul kolom di baris pertama: Merek, Tipe (atau Internal Reference), Serial Number, Qty. Kalau file punya beberapa sheet, pilih sheet-nya (bawaan: sheet terakhir).</li>
 <li><b>SO Display:</b> Excel yang punya kolom Update Harga. Centang "Tambahkan ke periode yang sedang dibuka" bila periodenya sama dengan SO biasa. Cocokkan label di rak, lalu pilih <b>Harga sesuai</b> atau <b>Harga beda</b>. Unduh daftar cetak ulang lewat tombolnya.</li>
 <li><b>Pilih periode</b> dan kategori, atau cari merek, tipe, atau serial number.</li>
 <li><b>Isi qty fisik</b> di kotak tiap barang, lalu ketuk selesai. Tunggu pesan "Tersimpan". Kotak merah berarti belum tersimpan.</li>
@@ -708,7 +709,8 @@ async function impor() {
   const f = $('file').files[0], nama = $('nama').value.trim();
   if (!f) return info('Pilih file dulu.');
   const wb = XLSX.read(await f.arrayBuffer());
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(-1)], {defval:''});
+  const lembar = wb.SheetNames.includes($('sheet').value) ? $('sheet').value : wb.SheetNames.at(-1);
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[lembar], {defval:''});
   const kolom = Object.keys(rows[0] || {});
   const k = re => kolom.find(x => re.test(x.trim()));
   const merek = k(/merek|merk|brand/i), tipe = k(/tipe|type|internal reference/i),
@@ -740,9 +742,9 @@ async function impor() {
       masuk.push(...cek(await db.from('barang').insert(baris.slice(i, i + 500)).select('id')).map(x => x.id));
     await muatPeriode(pid);
     mode = jns; $('saring').value = ''; $('kategori').value = ''; halaman = 0; pilahMode(); tampil();
-    $('file').value = ''; $('gabung').checked = false;
+    $('file').value = ''; $('sheet').hidden = true; $('sheet').innerHTML = ''; $('gabung').checked = false;
     const tanpa = hrg ? baris.filter(b => b.harga == null).length : 0;
-    info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${wb.SheetNames.at(-1)}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
+    info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${lembar}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
       (nama_brg ? '' : ' Kolom nama barang tidak ditemukan. Judul kolom yang ada: ' + kolom.join(', ')));
   } catch (e) {
     for (let i = 0; i < masuk.length; i += 200)
@@ -928,6 +930,21 @@ $('angka').addEventListener('transitionend', () => {
 $('nohal').onchange = e => { const n = parseInt(e.target.value, 10); if (n) halaman = n - 1; e.target.blur(); tampil(); };
 $('nohal').onfocus = e => e.target.select();
 $('impor').onclick = impor;
+// setelah file dipilih, tampilkan daftar sheet; bawaan: sheet terakhir
+$('file').onchange = async () => {
+  const el = $('sheet'), f = $('file').files[0];
+  el.hidden = true; el.innerHTML = '';
+  if (!f) return;
+  try {
+    const nama = XLSX.read(await f.arrayBuffer(), {bookSheets: true}).SheetNames;
+    if (f !== $('file').files[0]) return;
+    el.innerHTML = nama.map(n => `<option value="${esc(n)}">Sheet: ${esc(n)}</option>`).join('');
+    el.value = nama.at(-1);
+    el.hidden = nama.length < 2;
+  } catch (e) {
+    info('Gagal membaca file Excel.');
+  }
+};
 $('mode').onclick = e => {
   const t = e.target.closest('button');
   if (!t) return;
