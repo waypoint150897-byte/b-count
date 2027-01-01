@@ -734,6 +734,13 @@ async function prosesImpor() {
   if (!isi.length) return info('Impor gagal: sheet ini tidak berisi data.');
   const salah = isi.filter(r => String(r[qty]).trim() === '' || !Number.isInteger(Number(r[qty])) || Number(r[qty]) < 0);
   if (salah.length) return info(`Impor gagal: Qty kosong, minus, atau bukan angka bulat di baris Excel ${salah.slice(0, 5).map(r => r.__rowNum__ + 1).join(', ')}${salah.length > 5 ? ` dan ${salah.length - 5} baris lain` : ''}.`);
+  const lihat = new Map(), dobel = [];
+  for (const r of isi) {
+    const v = String(r[sn]).trim(), n = r.__rowNum__ + 1;
+    if (!v) continue;
+    if (lihat.has(v)) dobel.push(`${v} (baris ${lihat.get(v)} dan ${n})`); else lihat.set(v, n);
+  }
+  if (dobel.length) return info(`Impor gagal: Serial Number dobel: ${dobel.slice(0, 5).join(', ')}${dobel.length > 5 ? ` dan ${dobel.length - 5} lagi` : ''}.`);
   info('Mengimpor...');
   let p, pid;
   const masuk = []; // id baris yang sudah masuk, untuk dibatalkan bila gagal
