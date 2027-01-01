@@ -706,6 +706,13 @@ async function isiQty(el) {
 }
 
 async function impor() {
+  if ($('impor').disabled) return;
+  $('impor').disabled = true;
+  try { await prosesImpor(); }
+  catch (e) { info('Impor gagal: ' + e.message); }
+  finally { $('impor').disabled = false; }
+}
+async function prosesImpor() {
   const f = $('file').files[0], nama = $('nama').value.trim();
   if (!f) return info('Pilih file dulu.');
   const wb = XLSX.read(await f.arrayBuffer());
@@ -724,28 +731,22 @@ async function impor() {
   if (gabung && !tujuan) return info('Impor gagal: belum ada periode yang dibuka.');
   if (!merek || !tipe || !sn || !qty) return info('Judul kolom harus: Merek, Tipe, Serial Number, Qty (di baris pertama).');
   const isi = rows.filter(r => String(r[merek] + r[tipe] + r[sn]).trim());
-  const salah = isi.filter(r => String(r[qty]).trim() === '' || !Number.isInteger(Number(r[qty])));
-  if (salah.length) return info(`Impor gagal: Qty kosong atau bukan angka bulat di baris Excel ${salah.slice(0, 5).map(r => r.__rowNum__ + 1).join(', ')}${salah.length > 5 ? ` dan ${salah.length - 5} baris lain` : ''}.`);
+  if (!isi.length) return info('Impor gagal: sheet ini tidak berisi data.');
+  const salah = isi.filter(r => String(r[qty]).trim() === '' || !Number.isInteger(Number(r[qty])) || Number(r[qty]) < 0);
+  if (salah.length) return info(`Impor gagal: Qty kosong, minus, atau bukan angka bulat di baris Excel ${salah.slice(0, 5).map(r => r.__rowNum__ + 1).join(', ')}${salah.length > 5 ? ` dan ${salah.length - 5} baris lain` : ''}.`);
   info('Mengimpor...');
-  $('impor').disabled = true;
-  let p;
+  let p, pid;
   const masuk = []; // id baris yang sudah masuk, untuk dibatalkan bila gagal
   try {
     if (gabung) {
       const ada = cek(await db.from('barang').select('id').eq('periode_id', tujuan).eq('jenis', jns).limit(1));
       if (ada.length) return info(`Impor gagal: periode ini sudah berisi SO ${jns === 'display' ? 'Display' : 'Biasa'}.`);
     }
-    const pid = gabung ? tujuan : (p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single())).id;
+    pid = gabung ? tujuan : (p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single())).id;
     const baris = isi.map(r => ({periode_id: pid, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
       serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true, ...(hrg ? {jenis: 'display', harga: angka(r[hrg])} : {})}));
     for (let i = 0; i < baris.length; i += 500)
       masuk.push(...cek(await db.from('barang').insert(baris.slice(i, i + 500)).select('id')).map(x => x.id));
-    await muatPeriode(pid);
-    mode = jns; $('saring').value = ''; $('kategori').value = ''; halaman = 0; pilahMode(); tampil();
-    $('file').value = ''; $('sheet').hidden = true; $('sheet').innerHTML = ''; $('gabung').checked = false;
-    const tanpa = hrg ? baris.filter(b => b.harga == null).length : 0;
-    info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${lembar}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
-      (nama_brg ? '' : ' Kolom nama barang tidak ditemukan. Judul kolom yang ada: ' + kolom.join(', ')));
   } catch (e) {
     for (let i = 0; i < masuk.length; i += 200)
       await db.from('barang').delete().in('id', masuk.slice(i, i + 200));
@@ -754,8 +755,17 @@ async function impor() {
       await db.from('periode').delete().eq('id', p.id);
     }
     info('Impor gagal: ' + e.message);
-  } finally {
-    $('impor').disabled = false;
+    return;
+  }
+  try {
+    await muatPeriode(pid);
+    mode = jns; $('saring').value = ''; $('kategori').value = ''; halaman = 0; pilahMode(); tampil();
+    $('file').value = ''; $('sheet').hidden = true; $('sheet').innerHTML = ''; $('gabung').checked = false;
+    const tanpa = hrg ? baris.filter(b => b.harga == null).length : 0;
+    info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${lembar}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
+      (nama_brg ? '' : ' Kolom nama barang tidak ditemukan. Judul kolom yang ada: ' + kolom.join(', ')));
+  } catch (e) {
+    info('Data sudah masuk, tetapi gagal dimuat. Muat ulang halaman, jangan impor lagi.');
   }
 }
 
