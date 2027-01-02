@@ -765,14 +765,15 @@ async function prosesImpor() {
     return;
   }
   try {
-    await muatPeriode(pid);
+    await muatPeriode(pid).catch(() => muatPeriode(pid)); // coba sekali lagi
     mode = jns; $('saring').value = ''; $('kategori').value = ''; halaman = 0; pilahMode(); tampil();
     $('file').value = ''; $('sheet').hidden = true; $('sheet').innerHTML = ''; $('gabung').checked = false;
     const tanpa = hrg ? baris.filter(b => b.harga == null).length : 0;
     info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${lembar}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
       (nama_brg ? '' : ' Kolom nama barang tidak ditemukan. Judul kolom yang ada: ' + kolom.join(', ')));
   } catch (e) {
-    info('Data sudah masuk, tetapi gagal dimuat. Muat ulang halaman, jangan impor lagi.');
+    console.error(e);
+    info('Data sudah masuk, tetapi gagal dimuat. Muat ulang halaman, jangan impor lagi. Detail: ' + e.message);
   }
 }
 
