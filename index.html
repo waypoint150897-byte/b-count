@@ -744,7 +744,7 @@ async function prosesImpor() {
   }
   if (dobel.length) return info(`Impor gagal: Serial Number dobel: ${dobel.slice(0, 5).join(', ')}${dobel.length > 5 ? ` dan ${dobel.length - 5} lagi` : ''}.`);
   info('Mengimpor...');
-  let p, pid;
+  let p, pid, baris = [];
   const masuk = []; // id baris yang sudah masuk, untuk dibatalkan bila gagal
   try {
     if (gabung) {
@@ -752,7 +752,7 @@ async function prosesImpor() {
       if (ada.length) return info(`Impor gagal: periode ini sudah berisi SO ${jns === 'display' ? 'Display' : 'Biasa'}.`);
     }
     pid = gabung ? tujuan : (p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single())).id;
-    const baris = isi.map(r => ({periode_id: pid, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
+    baris = isi.map(r => ({periode_id: pid, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
       serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true, ...(display ? {jenis: 'display'} : {}), ...(hrg ? { harga: angka(r[hrg])} : {})}));
     for (let i = 0; i < baris.length; i += 500)
       masuk.push(...cek(await db.from('barang').insert(baris.slice(i, i + 500)).select('id')).map(x => x.id));
