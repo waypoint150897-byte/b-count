@@ -683,7 +683,8 @@ async function isiQty(el) {
   const hitung = {qty_fisik: qty, petugas: user, dihitung: new Date().toISOString()};
   versi++; menyimpan++;
   try {
-    cek(await db.from('barang').update(hitung).eq('id', b.id).select().single());
+    try { cek(await db.from('barang').update(hitung).eq('id', b.id).select().single()); }
+    catch { cek(await db.from('barang').update(hitung).eq('id', b.id).select().single()); } // coba sekali lagi
     Object.assign(b, hitung);
     if ($('saring').value) tahan.add(String(b.id));
     el.classList.remove('gagal');
@@ -699,7 +700,8 @@ async function isiQty(el) {
     info(`Tersimpan: ${b.serial_number || b.tipe} = ${qty}`);
   } catch (e) {
     el.classList.add('gagal');
-    info('BELUM tersimpan: ' + (b.serial_number || b.tipe) + '. Isi ulang qty-nya.');
+    info('BELUM tersimpan: ' + (b.serial_number || b.tipe) + '. Isi ulang qty-nya. Detail: ' + e.message);
+    console.error(e);
   } finally {
     versi++; menyimpan--;
   }
@@ -962,7 +964,8 @@ $('file').onchange = async () => {
     el.value = nama.at(-1);
     el.hidden = nama.length < 2;
   } catch (e) {
-    info('Gagal membaca file Excel.');
+    console.error(e);
+    info('Gagal membaca file Excel. Detail: ' + e.message);
   }
 };
 $('mode').onclick = e => {
