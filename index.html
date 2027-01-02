@@ -725,7 +725,9 @@ async function prosesImpor() {
         lok = k(/^location$|lokasi/i),
         nama_brg = k(/^product$|product.*name|nama.*(barang|produk)|description|deskripsi/i);
   const hrg = k(/update\s*harga/i); // penanda SO Display, walau isinya kosong
-  const jns = hrg ? 'display' : 'biasa';
+  // Display: ada kolom Update Harga, nama file/sheet berisi "display", atau semua lokasinya DEMO
+  const display = !!hrg || /display/i.test(f.name + ' ' + lembar) || (!!lok && rows.every(r => /demo\s*$/i.test(String(r[lok]))));
+  const jns = display ? 'display' : 'biasa';
   const angka = v => typeof v === 'number' ? Math.round(v) : /^\s*(rp\.?\s*)?\d[\d.]*\s*$/i.test(v) ? Number(String(v).replace(/^\s*rp\.?/i, '').replace(/\D/g, '')) : null;
   const gabung = $('gabung').checked, tujuan = $('periode').value;
   if (gabung && !tujuan) return info('Impor gagal: belum ada periode yang dibuka.');
@@ -751,7 +753,7 @@ async function prosesImpor() {
     }
     pid = gabung ? tujuan : (p = cek(await db.from('periode').insert({nama: nama || f.name.replace(/\.[^.]+$/, '')}).select().single())).id;
     const baris = isi.map(r => ({periode_id: pid, merek: String(r[merek]).trim(), tipe: String(r[tipe] || r['Product Name'] || '').trim(),
-      serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true, ...(hrg ? {jenis: 'display', harga: angka(r[hrg])} : {})}));
+      serial_number: String(r[sn]).trim(), nama_barang: String(r[nama_brg] ?? '').trim(), lokasi: String(r[lok] ?? '').split('/').pop().trim(), kategori: String(r[kategori] ?? '').trim(), qty_sistem: Number(r[qty]), ada_di_excel: true, ...(display ? {jenis: 'display'} : {}), ...(hrg ? { harga: angka(r[hrg])} : {})}));
     for (let i = 0; i < baris.length; i += 500)
       masuk.push(...cek(await db.from('barang').insert(baris.slice(i, i + 500)).select('id')).map(x => x.id));
   } catch (e) {
@@ -769,7 +771,7 @@ async function prosesImpor() {
     mode = jns; $('saring').value = ''; $('kategori').value = ''; halaman = 0; pilahMode(); tampil();
     $('file').value = ''; $('sheet').hidden = true; $('sheet').innerHTML = ''; $('gabung').checked = false;
     const tanpa = hrg ? baris.filter(b => b.harga == null).length : 0;
-    info(`${baris.length} baris SO ${hrg ? 'Display' : 'Biasa'} diimpor dari sheet ${lembar}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
+    info(`${baris.length} baris SO ${display ? 'Display' : 'Biasa'} diimpor dari sheet ${lembar}.` + (tanpa ? ` ${tanpa} baris tanpa harga.` : '') +
       (nama_brg ? '' : ' Kolom nama barang tidak ditemukan. Judul kolom yang ada: ' + kolom.join(', ')));
   } catch (e) {
     console.error(e);
